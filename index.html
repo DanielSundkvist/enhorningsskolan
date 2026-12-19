@@ -532,12 +532,15 @@ const SAGOR=[
 const LANDS=[["ÄNGEN","🌷","#BFEBC8"],["REGNBÅGEN","🌈","#CFE4FF","regnb"],["SLOTTET","🏰","#FFD3E8","slott"],["MOLNEN","☁️","#E6F0FF"],["STJÄRNORNA","🌟","#D9C6FF","natt"]],PER=6,MAPLEN=LANDS.length*PER;
 const NAMES=["STJÄRNA","LUNA","GLITTER","ROSA","BUBBLAN","MOLLY"];
 const ROUND=8,H3=3*3600*1000,KEY="enhorning-v1";
+/* Höjs RESET_GEN börjar spelet om från början en gång på varje enhet (ljud- och röstinställningar behålls). */
+const RESET_GEN=1;
 
 /* ---------- Sparat läge ---------- */
-const DEF=()=>({v:1,name:"",stars:0,total:0,xp:0,fed:3,fedAt:Date.now(),own:["rosa","ang"],on:[],mane:"rosa",bg:"ang",lv:{},st:{},sound:true,voice:"",upd:0,m:1,steps:0,day:null,lastSaga:"",wish:null,foxDay:"",foxN:0,friends:[],helpN:0,task:null,taskN:0,lastSub:"",mode:""});
+const DEF=()=>({v:1,name:"",stars:0,total:0,xp:0,fed:3,fedAt:Date.now(),own:["rosa","ang"],on:[],mane:"rosa",bg:"ang",lv:{},st:{},sound:true,voice:"",upd:0,m:1,steps:0,day:null,lastSaga:"",wish:null,foxDay:"",foxN:0,friends:[],helpN:0,task:null,taskN:0,lastSub:"",mode:"",rg:RESET_GEN});
 let S=DEF(),cur="home",R=null;
+function fromSaved(j){if(!((j.rg||0)>=RESET_GEN)){const n=DEF();n.sound=j.sound!==false;if(j.talk===false)n.talk=false;n.voice=j.voice||"";n.upd=Date.now();return n}return tidy(Object.assign(DEF(),j))}
 function tidy(x){if(!x.m){["block","rad","lyssna","storst","plus"].forEach(k=>{delete x.lv[k]});x.m=1}return x}
-function loadLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||"null");if(j&&j.v===1)return tidy(Object.assign(DEF(),j))}catch(e){}return null}
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||"null");if(j&&j.v===1)return fromSaved(j)}catch(e){}return null}
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let cloudRef=null,cloudOK=false,cloudBusy=false,cloudDirty=false,cloudT=0;
 function save(){S.upd=Date.now();saveLocal();clearTimeout(cloudT);cloudT=setTimeout(cloudPush,1500)}
@@ -559,7 +562,7 @@ async function cloudInit(){
     const snap=await cloudRef.get();
     const r=snap.exists?snap.data():null;
     if(r&&r.v===1){
-      if((r.upd||0)>(S.upd||0)||!S.name){S=tidy(Object.assign(DEF(),JSON.parse(JSON.stringify(r))));saveLocal();if(cur==="walk"||cur==="name")go(S.name?"home":"name")}
+      if((r.upd||0)>(S.upd||0)||!S.name){S=fromSaved(JSON.parse(JSON.stringify(r)));saveLocal();if(cur==="walk"||cur==="name")go(S.name?"home":"name")}
       cloudOK=true;
     }else if(!(snap.metadata&&snap.metadata.fromCache))cloudOK=true;
     if(cloudOK){$("saveHint").textContent="Spelet sparas på den här telefonen och på ditt Claude-konto.";if(S.name&&(!r||(S.upd||0)>(r.upd||0)))cloudPush()}
@@ -1873,7 +1876,7 @@ $("voiceTest").onclick=()=>say(TESTLINE+" 42. ENHÖRNING.");
 $("soundBtn").onclick=()=>{S.sound=!S.sound;save();paintGrown();sndOk()};
 $("talkBtn").onclick=()=>{S.talk=S.talk===false;save();paintGrown()};
 $("giveBtn").onclick=()=>{S.stars+=10;save();paintStars();$("giveBtn").textContent="Ge 10 stjärnor (nu "+S.stars+")"};
-$("resetBtn").onclick=()=>{if(!resetArmed){resetArmed=true;$("resetBtn").textContent="Tryck igen för att radera allt";return}const v=S.voice;S=DEF();S.voice=v;save();go("name")};
+$("resetBtn").onclick=()=>{if(!resetArmed){resetArmed=true;$("resetBtn").textContent="Tryck igen för att radera allt";return}const v=S.voice,t=S.talk,so=S.sound;S=DEF();S.voice=v;S.talk=t;S.sound=so;S.upd=Date.now();saveLocal();cloudPush();setTimeout(()=>location.reload(),900)};
 if(canSS){try{speechSynthesis.addEventListener("voiceschanged",paintTalk)}catch(e){}}
 setInterval(()=>{if(cur==="home")paintHome()},60000);
 /* Första trycket låser upp ljudet, så att rösten får spela även strax efter ett tryck. */
@@ -1881,7 +1884,7 @@ addEventListener("pointerdown",()=>{if(unlocked||!player||!CLIPS.size)return;unl
 
 /* ---------- Start ---------- */
 function start(d){
-  if(d&&d.v===1)S=tidy(Object.assign(DEF(),d));else{const l=loadLocal();if(l)S=l}
+  if(d&&d.v===1)S=fromSaved(d);else{const l=loadLocal();if(l)S=l}
   paintTalk();go(S.name?"home":"name");
   loadClips();cloudInit();
   if(window.claude&&claude.use){try{claude.use("tts").then(t=>{if(t){cloudTts=t;paintTalk()}}).catch(()=>{})}catch(e){}}
