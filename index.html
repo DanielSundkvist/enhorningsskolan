@@ -374,7 +374,7 @@ select{font:inherit;padding:10px;border-radius:12px;border:2px solid var(--line)
     <div class="box"><h2>Så berömmer spelet</h2><p style="margin:0">Spelet berömmer att hon försöker, inte hur många rätt hon får. Varje avklarad fråga ger en stjärna, fel svar kostar ingenting och efter två försök visar spelet rätt svar. Nivån sänks tyst om det blir för svårt. Sitt gärna med de första gångerna och säg vad du ser henne göra, till exempel att hon inte gav upp.</p></div>
     <div class="box"><h2>Nivåer</h2><p style="margin:0">Alla spel börjar på nivå 1. Nivån stiger av sig själv när en omgång går bra (minst 7 av 8 rätt på första försöket). Du kan också ställa in den här. Siffrorna visar rätt på första försöket av alla frågor.</p><div id="lvRows"></div></div>
     <div class="box"><h2>Röst</h2><div id="voiceBox"><label for="voice">Röst för uppläsning</label><select id="voice"></select></div><p id="voiceHint" style="margin:0"></p><button class="plain" id="voiceTest">Provlyssna</button></div>
-    <div class="box"><h2>Ljud</h2><button class="plain" id="soundBtn">Ljudeffekter: på</button></div>
+    <div class="box"><h2>Ljud</h2><button class="plain" id="soundBtn">Ljudeffekter: på</button><button class="plain" id="talkBtn">Enhörningen pratar: på</button></div>
     <div class="box"><h2>Sparat</h2><p id="saveHint" style="margin:0">Spelet sparas på den här telefonen.</p><button class="plain" id="giveBtn">Ge 10 stjärnor</button><button class="plain" id="resetBtn">Börja om från början</button></div>
   </div>
 </section>
@@ -530,7 +530,7 @@ function say(text){
   const next=()=>{
     if(tok!==talkTok||i>=list.length)return;const x=list[i++],id=speechId(x);
     if(player&&CLIPS.has(id)){
-      let moved=false;const fall=()=>{if(!moved&&tok===talkTok){moved=true;fallbackSay(x,next)}};
+      let moved=false;const fall=()=>{if(!moved&&tok===talkTok){moved=true;next()}};
       player.onended=()=>{if(!moved){moved=true;next()}};player.onerror=fall;
       try{player.src=clipUrl(id);const p=player.play();if(p&&p.catch)p.catch(fall)}catch(e){fall()}
     }else if(CLIPS.size)next();
@@ -593,7 +593,7 @@ const sndTap=()=>tone(520,0,.08,"sine",.1);
 function hunger(){return Math.max(0,Math.min(5,S.fed-Math.floor((Date.now()-S.fedAt)/H3)))}
 function level(){let l=1,x=S.xp;while(x>=2+2*l){x-=2+2*l;l++}return{l,x,need:2+2*l}}
 function addXp(n){const a=level().l;S.xp+=n;const b=level().l;return b>a?b:0}
-function setBubble(t){$("bubble").textContent=t;const b=$("wBubble");b.textContent=t;b.hidden=false;clearTimeout(bubT);bubT=setTimeout(()=>{b.hidden=true},8000)}
+function setBubble(t){$("bubble").textContent=t;const b=$("wBubble");b.textContent=t;b.hidden=false;clearTimeout(bubT);bubT=setTimeout(()=>{b.hidden=true},8000);if(cur==="walk"&&S.talk!==false)say(t)}
 function chatter(){
   const h=hunger();
   if(h===0)return HUNGRY;
@@ -1247,7 +1247,7 @@ function walkFrame(t){
   walkEvTick(dt,busy||!!w.room);walkWishTick(dt,busy);walkArrow();if(!busy&&!w.room)walkPadsTick(dt);
   const b1=w.bunnies[1];if(b1&&!b1.kind)b1.hold=w.talk.visible&&Math.hypot(b1.g.position.x-w.x,b1.g.position.z-w.z)<7;
   walkAct();
-  if(!busy){w.idle-=dt;if(w.idle<=0){w.idle=40;if($("wBubble").hidden)setBubble(!w.ev&&S.wish&&S.wish.on&&Math.random()<.5?wishText():chatter())}}
+  if(!busy){w.idle-=dt;if(w.idle<=0){w.idle=60;if($("wBubble").hidden)setBubble(!w.ev&&S.wish&&S.wish.on&&Math.random()<.5?wishText():chatter())}}
   const open=!$("sheet").hidden,k=Math.min(1,dt*6||1),cx=w.x,cz=w.z+14.5+(open?8:0),cy=9.2+(open?4:0);w.look=(w.look||17.5)+((open?14.2:17.5)-(w.look||17.5))*k;w.cam.position.x+=(cx-w.cam.position.x)*k;w.cam.position.z+=(cz-w.cam.position.z)*k;w.cam.position.y+=(cy-w.cam.position.y)*k;w.cam.lookAt(w.cam.position.x,open?0:2,w.cam.position.z-w.look);
   w.r.render(w.sc,w.cam);
 }
@@ -1286,13 +1286,13 @@ function walkEvTick(dt,busy){
 }
 function walkOwl(){const w=W,ev=w.ev;if(!ev||ev.owl)return;ev.owl=true;w.owlG.visible=true;w.owlG.position.set(w.x+6,0,w.z+8);w.follow.push({g:w.owlG});setBubble(EV.owl);tone(440,0,.2,"sine",.1);tone(550,.2,.3,"sine",.1)}
 function sheetScared(){
-  sheet("SPÅREN GÅR LÅNGT BORT",b=>{shText(b,EV.scared);
-    shBtn(b,"🙏","BE EN BÖN",()=>sheet("BE EN BÖN",c=>{shText(c,EV.pray,"big2");shBtn(c,"","AMEN.",()=>{sheetClose();fx(["💛","🕊️"],5);setBubble(EV.better)},"go")}),"gbtn");
+  sheet("SPÅREN GÅR LÅNGT BORT",b=>{shText(b,EV.scared);talk(EV.scared);
+    shBtn(b,"🙏","BE EN BÖN",()=>sheet("BE EN BÖN",c=>{shText(c,EV.pray,"big2");talk(EV.pray);shBtn(c,"","AMEN.",()=>{sheetClose();fx(["💛","🕊️"],5);setBubble(EV.better)},"go")}),"gbtn");
     shBtn(b,"🦉","HÄMTA EN VUXEN",()=>{sheetClose();walkOwl()},"gbtn");shBtn(b,"🐾","GÅ VIDARE",sheetClose,"gbtn")});
 }
 function sheetVillain(){
   const ev=W.ev,v=ev.v;
-  sheet(v.n,b=>{shText(b,EV.found(v));shBtn(b,"💬","FRÅGA VARFÖR",sheetWhy,"gbtn");
+  sheet(v.n,b=>{shText(b,EV.found(v));talk(EV.found(v));shBtn(b,"💬","FRÅGA VARFÖR",sheetWhy,"gbtn");
     shBtn(b,"😠","SKÄLL",()=>{sheetClose();walkEvRun()},"gbtn");if(!ev.owl)shBtn(b,"🦉","HÄMTA EN VUXEN",()=>{sheetClose();walkOwl();W.ev.ready=true},"gbtn")});
 }
 /* Skäller hon blir busfröet rädd och springer till ett nytt gömställe. Det är inget fel svar, men det löser inget. */
@@ -1304,16 +1304,16 @@ function walkEvRun(){
 }
 function sheetWhy(){
   const ev=W.ev,v=ev.v;
-  sheet(v.n,b=>{shText(b,(S.foxN||0)>=VILLAINS.length?EV.again:v.why);v.kind.forEach(k=>shBtn(b,"💗",k,sheetYes,"gbtn"))});
+  sheet(v.n,b=>{const why=(S.foxN||0)>=VILLAINS.length?EV.again:v.why;shText(b,why);talk(why);v.kind.forEach(k=>shBtn(b,"💗",k,sheetYes,"gbtn"))});
 }
 function sheetYes(){
   const ev=W.ev,v=ev.v;sndOk();
-  sheet(v.n,b=>{shText(b,EV.yes);shText(b,EV.jesus);if(ev.owl)shText(b,"FRÖKEN UGGLA: "+EV.owlSay);
+  sheet(v.n,b=>{shText(b,EV.yes);shText(b,EV.jesus);talk(EV.yes+" "+EV.jesus);if(ev.owl)shText(b,"FRÖKEN UGGLA: "+EV.owlSay);
     shBtn(b,"","VIDARE ➜",()=>{sheetClose();ev.st="back";ev.ready=true;W.follow.push({g:ev.g});W.item.visible=false;fx(["💗","💖"],6);setBubble(EV.back)},"go")});
 }
 function sheetSorry(){
   const ev=W.ev,v=ev.v;
-  sheet("FÖRLÅT",b=>{shText(b,v.n+": "+EV.sorry);shText(b,"KANINEN: "+EV.forgive);shBtn(b,"","VIDARE ➜",()=>{sheetClose();walkEvEnd()},"go")});
+  sheet("FÖRLÅT",b=>{talk(EV.sorry+" "+EV.forgive);shText(b,v.n+": "+EV.sorry);shText(b,"KANINEN: "+EV.forgive);shBtn(b,"","VIDARE ➜",()=>{sheetClose();walkEvEnd()},"go")});
 }
 function walkEvEnd(){
   const w=W,ev=w.ev,v=ev.v;S.foxDay=today();S.foxN=(S.foxN||0)+1;if(!S.friends)S.friends=[];if(!S.friends.includes(v.id))S.friends.push(v.id);
@@ -1470,8 +1470,8 @@ function walkPadsTick(dt){
 /* Vännerna: en kanin har en pratbubbla över sig när någon behöver hjälp. */
 function doHelp(){
   const D=dayState(),sc=HELP[(S.helpN||0)%HELP.length];
-  sheet("EN VÄN BEHÖVER HJÄLP",b=>{const p=document.createElement("div");p.className="qprompt pic";p.textContent=sc.e;b.append(p);shText(b,sc.t);
-    sc.c.forEach(c=>shBtn(b,"",c[0],()=>sheet("EN VÄN BEHÖVER HJÄLP",d=>{shText(d,c[1]);
+  sheet("EN VÄN BEHÖVER HJÄLP",b=>{const p=document.createElement("div");p.className="qprompt pic";p.textContent=sc.e;b.append(p);shText(b,sc.t);talk(sc.t);
+    sc.c.forEach(c=>shBtn(b,"",c[0],()=>sheet("EN VÄN BEHÖVER HJÄLP",d=>{shText(d,c[1]);talk(c[1]);
       if(c[2])shBtn(d,"","VIDARE ➜",()=>{S.helpN=(S.helpN||0)+1;D.help=(D.help||0)+1;placeDone("help",0,0,PL.help)},"go");
       else shBtn(d,"","PROVA IGEN",doHelp,"go")}),"choice"))});
 }
@@ -1499,6 +1499,7 @@ function walkChest(){
 /* ---------- Rutan som öppnas när man går in någonstans ---------- */
 function sheet(title,build){$("shTitle").textContent=title;const b=$("shBody");b.textContent="";build(b);$("sheet").hidden=false;$("wBubble").hidden=true;if(W)W.jx=W.jy=0}
 function sheetClose(){$("sheet").hidden=true}
+function talk(t){if(S.talk!==false)say(t)}
 function shBtn(par,ico,text,fn,cls){const b=document.createElement("button");b.className="big "+(cls||"");if(ico){const i=document.createElement("span");i.className="ico";i.textContent=ico;b.append(i)}b.append(text);b.onclick=()=>{sndTap();fn()};par.append(b);return b}
 function shGrid(par,cols){const d=document.createElement("div");d.className="grid2";if(cols)d.style.gridTemplateColumns="repeat("+cols+",1fr)";par.append(d);return d}
 function shText(par,t,cls){const p=document.createElement("p");p.className="shp "+(cls||"");p.textContent=t;par.append(p);return p}
@@ -1604,7 +1605,7 @@ function paintGrown(){
     const mk=(t,d)=>{const b=document.createElement("button");b.className="step";b.textContent=t;b.setAttribute("aria-label",(d<0?"Sänk":"Höj")+" nivån för "+g.name);b.onclick=()=>{S.lv[k]=Math.max(1,Math.min(3,(S.lv[k]||1)+d));save();paintGrown()};return b};
     const v=document.createElement("b");v.textContent=S.lv[k]||1;v.style.cssText="min-width:1.2em;text-align:center";
     row.append(n,s,mk("−",-1),v,mk("+",1));box.append(row)});
-  $("soundBtn").textContent="Ljudeffekter: "+(S.sound?"på":"av");$("resetBtn").textContent="Börja om från början";resetArmed=false;paintTalk();
+  $("soundBtn").textContent="Ljudeffekter: "+(S.sound?"på":"av");$("talkBtn").textContent="Enhörningen pratar: "+(S.talk!==false?"på":"av");$("resetBtn").textContent="Börja om från början";resetArmed=false;paintTalk();
 }
 let resetArmed=false,holdT=0;
 
@@ -1636,6 +1637,7 @@ gb.addEventListener("keydown",e=>{if(e.key==="Enter")go("grown")});
 $("voice").onchange=()=>{S.voice=$("voice").value;save();say(TESTLINE)};
 $("voiceTest").onclick=()=>say(TESTLINE+" 42. ENHÖRNING.");
 $("soundBtn").onclick=()=>{S.sound=!S.sound;save();paintGrown();sndOk()};
+$("talkBtn").onclick=()=>{S.talk=S.talk===false;save();paintGrown()};
 $("giveBtn").onclick=()=>{S.stars+=10;save();paintStars();$("giveBtn").textContent="Ge 10 stjärnor (nu "+S.stars+")"};
 $("resetBtn").onclick=()=>{if(!resetArmed){resetArmed=true;$("resetBtn").textContent="Tryck igen för att radera allt";return}const v=S.voice;S=DEF();S.voice=v;save();go("name")};
 if(canSS){try{speechSynthesis.addEventListener("voiceschanged",paintTalk)}catch(e){}}
