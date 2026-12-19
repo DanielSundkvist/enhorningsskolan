@@ -374,7 +374,13 @@ const ITEMS=[
 ];
 const CHAT=["HEJ! VILL DU LEKA?","SKA VI LÄSA?","SKA VI RÄKNA?","JAG GILLAR DIG!","DU ÄR BÄST!","JAG ÄR GLAD I DAG!","VILL DU KLÄ UT MIG?","JAG TYCKER OM DIG PRECIS SOM DU ÄR.","ALLA GÖR FEL IBLAND. JAG MED.","DET ÄR MODIGT ATT FÖRSÖKA.","JAG ÄR GLAD ATT DU ÄR HÄR.","DU ÄR VIKTIG FÖR MIG.","DU BEHÖVER INTE KUNNA ALLT."],HUNGRY="JAG ÄR HUNGRIG. HAR DU MAT?",FEEDME="NU ÄR JAG HUNGRIG. VILL DU MATA MIG?",FINE="TITTA! VAD FIN JAG ÄR!",TESTLINE="HEJ! SÅ HÄR LÅTER JAG.",INSTR_LOW="LÄS ORDET MED SMÅ BOKSTÄVER. TRYCK PÅ RÄTT BILD.",INSTR_MIN="VILKET TAL ÄR MINST?";
 const fedLines=f=>["MUMS! TACK!","VAD GOTT!","TACK! JAG ÄLSKAR "+f.l+"!"],grewLine=l=>"MUMS! JAG VÄXER! NIVÅ "+l+"!";
-const MISSION="LÄS, RÄKNA OCH LEK MED MIG. DÅ FÅR DU ETT PAKET.",GIFT="GRATTIS! TIO STJÄRNOR TILL DIG.",TOMORROW="KOM TILLBAKA I MORGON.",CARE_ASK="VAD SKA VI GÖRA?",HOW_BRUSH="DRA PENSELN ÖVER MIG.",HOW_WASH="DRA SVAMPEN ÖVER MIG.",BRUSH_DONE="VAD FIN JAG BLEV!",WASH_DONE="NU ÄR JAG REN!",BALL_MORE="KASTA IGEN!",BALL_DONE="VAD ROLIGT DET VAR!",DRAGFOOD="DRA MATEN TILL MIG.",TOO_MANY="NÄSTAN! TA BORT NÅGRA.",TOO_FEW="NÄSTAN! LÄGG TILL FLER.",TRY="NÄSTAN! PROVA EN GÅNG TILL.",PRAISE=["BRA JOBBAT!","VAD DU ÖVAR!","DU GAV INTE UPP!","JAG ÄR STOLT ÖVER DIG!"],RAMSA_START="TRYCK PÅ TRUMMAN FÖR ATT BÖRJA.";
+const MISSION="LÄS, RÄKNA OCH LEK MED MIG. DÅ FÅR DU ETT PAKET.",GIFT="GRATTIS! TIO STJÄRNOR TILL DIG.",TOMORROW="KOM TILLBAKA I MORGON.",CARE_ASK="VAD SKA VI GÖRA?",HOW_BRUSH="DRA PENSELN ÖVER MIG.",HOW_WASH="DRA SVAMPEN ÖVER MIG.",BRUSH_DONE="VAD FIN JAG BLEV!",WASH_DONE="NU ÄR JAG REN!",BALL_MORE="KASTA IGEN!",BALL_DONE="VAD ROLIGT DET VAR!",DRAGFOOD="DRA MATEN TILL MIG.",TOO_MANY="NÄSTAN! TA BORT NÅGRA.",TOO_FEW="NÄSTAN! LÄGG TILL FLER.",TRY="NÄSTAN! PROVA EN GÅNG TILL.",PRAISE=["BRA JOBBAT!","VAD DU ÖVAR!","DU GAV INTE UPP!","JAG ÄR STOLT ÖVER DIG!"],PRAISE_TRY=["DU GJORDE FEL OCH FORTSATTE. SÅ LÄR MAN SIG!","DU GAV INTE UPP!","VAD DU KÄMPADE!"],RAMSA_START="TRYCK PÅ TRUMMAN FÖR ATT BÖRJA.";
+/* Tankar som enhörningen säger: om att lära sig av fel, säga förlåt, hjälpa andra och vara snäll. */
+const WISE=["DET ÄR BRA ATT GÖRA FEL. DÅ LÄR MAN SIG.","JAG KAN INTE ÄN. MEN SNART!","ATT ÖVA GÖR HJÄRNAN STARK.","ALLA ÄR NYBÖRJARE I BÖRJAN.","NÄR DET ÄR SVÅRT LÄR DU DIG SOM MEST.",
+"ATT SÄGA FÖRLÅT ÄR MODIGT.","ALLA KAN BLI OSAMS. DÅ SÄGER MAN FÖRLÅT.","FÖRLÅT GÖR ATT MAN BLIR VÄNNER IGEN.",
+"DET KÄNNS BRA ATT HJÄLPA NÅGON.","MAN FÅR BE OM HJÄLP. DET GÖR ALLA.","ÄR NÅGON ENSAM? FRÅGA OM DEN VILL VARA MED.",
+"ETT SNÄLLT ORD KAN GÖRA NÅGON GLAD.","VAR SNÄLL MOT ANDRA. OCH MOT DIG SJÄLV.","ALLA ÄR OLIKA. DET ÄR BRA.","DU DUGER PRECIS SOM DU ÄR."];
+const TRYS=["NÄSTAN! PROVA EN GÅNG TILL.","FEL ÄR BRA. DÅ LÄR MAN SIG.","DU LÄR DIG NU. PROVA IGEN."];
 const growLine=l=>"JAG VÄXER! NIVÅ "+l+"!";
 /* Sagor: varje scen har bild, text och två val. Varje val har text, bild och vad som händer. */
 const SAGOR=[
@@ -474,7 +480,8 @@ function say(text){
       let moved=false;const fall=()=>{if(!moved&&tok===talkTok){moved=true;fallbackSay(x,next)}};
       player.onended=()=>{if(!moved){moved=true;next()}};player.onerror=fall;
       try{player.src=clipUrl(id);const p=player.play();if(p&&p.catch)p.catch(fall)}catch(e){fall()}
-    }else fallbackSay(x,next);
+    }else if(CLIPS.size)next();
+    else fallbackSay(x,next);
   };
   next();
 }
@@ -503,7 +510,7 @@ function allSpeech(){
   CHAT.forEach(add);add(HUNGRY);add(FEEDME);add(FINE);add(TESTLINE);
   NAMES.forEach(n=>add("HEJ! JAG HETER "+n+"."));FOODS.forEach(f=>fedLines(f).forEach(add));
   for(let l=2;l<=40;l++)add(grewLine(l));
-  [MISSION,GIFT,TOMORROW,CARE_ASK,HOW_BRUSH,HOW_WASH,BRUSH_DONE,WASH_DONE,BALL_MORE,BALL_DONE,DRAGFOOD,TOO_MANY,TOO_FEW,TRY,RAMSA_START].forEach(add);
+  [MISSION,GIFT,TOMORROW,CARE_ASK,HOW_BRUSH,HOW_WASH,BRUSH_DONE,WASH_DONE,BALL_MORE,BALL_DONE,DRAGFOOD,TOO_MANY,TOO_FEW,TRY,RAMSA_START].concat(WISE,TRYS).forEach(add);
   SAGOR.forEach(g=>g.s.forEach(sc=>{add(sc[1]);add(sc[2][2]);add(sc[3][2])}));
   return[...out];
 }
@@ -537,7 +544,7 @@ function setBubble(t){$("bubble").textContent=t}
 function chatter(){
   const h=hunger();
   if(h===0)return HUNGRY;
-  return pick(CHAT);
+  return pick(Math.random()<.5?WISE:CHAT);
 }
 function burst(emos,n){
   const m=document.querySelector("main"),r=$("pet").getBoundingClientRect(),mr=m.getBoundingClientRect();
@@ -709,7 +716,7 @@ function tapOpt(b,o){
   if(R.lock)return;
   if(o.ok){b.classList.add("right");finishQ()}
   else{
-    b.classList.add("wrong");R.first=false;R.miss=(R.miss||0)+1;sndNo();$("pInstrTxt").textContent=TRY;
+    b.classList.add("wrong");R.first=false;R.miss=(R.miss||0)+1;sndNo();$("pInstrTxt").textContent=pick(TRYS);
     if(R.miss>=2){const k=R.q.opts.findIndex(x=>x.ok),bs=$("pOpts").children;if(bs[k])bs[k].classList.add("hintb")}
   }
 }
@@ -727,7 +734,7 @@ function tapTile(b,ch){
     const s=$("pStage").querySelectorAll(".slot")[R.pos];s.textContent=ch;s.classList.add("fill");b.classList.add("used");b.classList.remove("hintb");R.pos++;sndTap();
     if(R.pos===w.length)finishQ();
   }else{
-    R.slips++;if(R.slips>1)R.first=false;sndNo();$("pInstrTxt").textContent=TRY;
+    R.slips++;if(R.slips>1)R.first=false;sndNo();$("pInstrTxt").textContent=pick(TRYS);
     if(R.slips>=2){const t=[...$("pOpts").children].find(x=>x.textContent===w[R.pos]&&!x.classList.contains("used"));if(t)t.classList.add("hintb")}
   }
 }
@@ -745,7 +752,7 @@ function finishRound(g,right,total,nolevel){
   S.stars+=2;S.total+=2;const newLvl=addXp(1);mission(GAMES[g].sub==="las"?"las":"rak");
   const mapMsg=stepMap();save();
   $("dStars").textContent="⭐".repeat(Math.min(R.stars,10))||"💜";
-  $("dTitle").textContent=pick(PRAISE);
+  $("dTitle").textContent=pick(right<total&&!nolevel?PRAISE_TRY:PRAISE);
   $("dMsg").textContent="DU FICK "+(R.stars+2)+" STJÄRNOR."+(newLvl?" "+(S.name||"ENHÖRNINGEN")+" VÄXER!":"");
   $("dMap").textContent=mapMsg;
   go("done");sndWin();
