@@ -1,5 +1,5 @@
-const CACHE='enhorning-v3';
-const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png','audio/clips.json','audio/all.mp3'];
+const CACHE='enhorning-v4';
+const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png','audio/clips.json','audio/all.mp3','three.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim()));});
 // Nätet först, så att nya versioner kommer fram. Cachen används när telefonen är utan nät.
