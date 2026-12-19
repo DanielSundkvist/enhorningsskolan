@@ -342,7 +342,7 @@ main.full{padding:0;max-width:none}
 .scale{display:flex;gap:18px;align-items:flex-end;justify-content:center;transform:rotate(var(--tilt,0deg));border-bottom:8px solid var(--violet);padding:0 6px 4px;border-radius:4px;transition:transform .3s}
 .pan{font-size:28px;line-height:1.15;width:118px;text-align:center;word-break:break-all}
 .minimap{position:relative;width:100%;aspect-ratio:1;border-radius:50%;background:#9FE0B0;border:6px solid #fff}
-.mm{position:absolute;transform:translate(-50%,-50%);font-size:24px;text-align:center;line-height:1}
+.mm{position:absolute;transform:translate(-50%,-50%);background:none;border:0;padding:4px;display:block;font-size:24px;text-align:center;line-height:1}
 .mm small{display:block;font-size:9px;letter-spacing:.04em;background:rgba(255,251,255,.85);border-radius:8px;padding:1px 5px;margin-top:2px}
 .mm.me{font-size:38px;z-index:2;filter:drop-shadow(0 0 6px #fff)}
 </style>
@@ -435,7 +435,7 @@ const TRYS=["NÄSTAN! PROVA EN GÅNG TILL.","FEL ÄR BRA. DÅ LÄR MAN SIG.","DU
    Enhörningen föreslår ett uppdrag. Bara det uppdraget har pil, tankebubbla och påminnelser.
    Hon kan byta till ett annat eller välja att bara leka. Tre klara uppdrag på en dag ger ett paket. */
 const WANT={las:"NU VILL JAG LÄRA MIG LÄSA MER.",rakna:"NU VILL JAG LÄRA MIG RÄKNA MER.",tanka:"NU VILL JAG TÄNKA OCH KLURA."},WANT_GO="FÖLJ MED TILL SKOLAN!",WANT_THANKS="TACK! NU KAN JAG MER.";
-const TASK_GO="FÖLJ PILEN.",TASK_HOME="FÖLJ PILEN HEM.",MODE_ASK="VAD VILL DU GÖRA?",TASK_FREE="NU LEKER VI FRITT.",
+const MAP_HOW="TRYCK PÅ EN PLATS. DÅ VISAR PILEN VÄGEN.",GIFT_HINT="TRE UPPDRAG KLARA! TRYCK PÅ PAKETET.",CHEST_OK="DU HITTADE EN SKATT!",TASK_GO="FÖLJ PILEN.",TASK_HOME="FÖLJ PILEN HEM.",MODE_ASK="VAD VILL DU GÖRA?",TASK_FREE="NU LEKER VI FRITT.",
   HOME_ASK={skal:"JAG ÄR HUNGRIG.",bad:"JAG VILL BADA.",spegel:"JAG VILL BLI BORSTAD.",lada:"JAG VILL LEKA MED BOLLEN.",sang:"JAG ÄR TRÖTT. JAG VILL SOVA."},HOME_LBL={skal:"MATA ENHÖRNINGEN",bad:"BADA",spegel:"BORSTA",lada:"LEKA MED BOLLEN",sang:"SOVA"},HOME_ICO={skal:"🍎",bad:"🧽",spegel:"🖌️",lada:"⚽",sang:"🌙"},CARE_ST={sponge:"bad",brush:"spegel",ball:"lada"},wantGame=g=>"NU VILL JAG ÖVA PÅ "+GAMES[g].name+".",TASK_HELP="EN VÄN BEHÖVER HJÄLP.",TASK_BUS="NÅGON HAR BUSAT.",TASK_PL=["slott","damm","bro","tradgard","marknad","vag","grotta","labyrint"],SUBS=["rakna","las","tanka"];
 const plOf=id=>PLACES.find(p=>p.id===id),taskGoTo=id=>"NU VILL JAG GÅ TILL "+plOf(id).n+".";
 function taskText(k){k=k||S.task;if(!k)return"";return k.t==="hem"?HOME_ASK[k.st]+" "+TASK_HOME:k.t==="skola"?(k.g?wantGame(k.g):WANT[k.sub])+" "+WANT_GO:k.t==="plats"?taskGoTo(k.id)+" "+TASK_GO:k.t==="hjalp"?TASK_HELP+" "+TASK_GO:TASK_BUS+" "+EV.trail}
@@ -447,7 +447,7 @@ function taskOptions(){
   const D=dayState(),pl=D.pl||{},out=SUBS.map(sub=>({t:"skola",sub}));
   shuffle(TASK_PL.filter(id=>!pl[id])).forEach(id=>out.push({t:"plats",id}));
   if((D.help||0)<2)out.push({t:"hjalp"});if(S.foxDay!==today())out.push({t:"busfro"});
-  if(hunger()<5&&S.stars>=2)out.push({t:"hem",st:"skal"});
+  if(hunger()<5)out.push({t:"hem",st:"skal"});
   shuffle(["bad","spegel","lada"]).filter(x=>!(D.care||[]).includes({bad:"sponge",spegel:"brush",lada:"ball"}[x])).forEach(st=>out.push({t:"hem",st}));
   if(new Date().getHours()>=19&&!D.slept)out.push({t:"hem",st:"sang"});return out;
 }
@@ -462,14 +462,16 @@ function nextTask(){
   return o[0];
 }
 function setTask(k,quiet){
-  if(W&&W.ev&&(!k||k.t!=="busfro"))walkEvCancel();
+  if(W&&W.ev&&(!k||k.t!=="busfro"))walkEvCancel();if(W)W.dest=null;
   if(k&&k.t==="skola"&&!k.g)k.g=wishGame(k.sub);
   S.task=k||null;S.wish=k&&k.t==="skola"?{g:k.g,sub:k.sub,on:1}:null;save();
   if(k&&k.t==="busfro"&&W&&!W.ev)walkEvStart();else if(k&&!quiet)setBubble(taskText(k));
+  if(W&&W.room&&W.room.id==="skola"){walkSchoolSetup();walkAct(true)}
   walkPlaces();paintTask();
 }
 /* Uppdraget är klart: det räknas mot dagens paket, och sedan får hon en stund för sig själv. */
-function taskDone(){const D=dayState();D.tasks=(D.tasks||0)+1;S.task=null;S.wish=null;if(W)W.taskT=50;paintTask();return 3}
+function taskDone(){const D=dayState();D.tasks=(D.tasks||0)+1;S.task=null;S.wish=null;if(W)W.taskT=50;paintTask();
+  if(D.tasks===3&&!D.open)setTimeout(()=>{if(cur==="walk"&&$("sheet").hidden)setBubble(GIFT_HINT)},4500);return 3}
 function paintTask(){
   const D=dayState(),k=S.task,fri=S.mode==="fri";$("misIco").textContent=fri?"🌈":k?taskIcon(k):"🦄";$("misTxt").textContent=fri?"FRI VÄRLD":"UPPDRAG";$("misN").textContent=fri?"":Math.min(D.tasks||0,3)+"/3";
   const g=$("gift");g.hidden=fri;g.classList.toggle("ready",(D.tasks||0)>=3&&!D.open);g.textContent=D.open?"✅":"🎁";
@@ -624,7 +626,7 @@ function allSpeech(){
   CHAT.concat(OLD_CHAT).forEach(add);add(HUNGRY);add(FEEDME);add(FINE);add(TESTLINE);
   NAMES.forEach(n=>add("HEJ! JAG HETER "+n+"."));FOODS.forEach(f=>fedLines(f).forEach(add));
   for(let l=2;l<=40;l++)add(grewLine(l));
-  [MISSION,GIFT,TOMORROW,CARE_ASK,HOW_BRUSH,HOW_WASH,BRUSH_DONE,WASH_DONE,BALL_MORE,BALL_DONE,DRAGFOOD,TOO_MANY,TOO_FEW,TRY,RAMSA_START,NIGHT,MORNING,FETCH,"VAD SKÖNT!","PLASK!","FLER STJÄRNOR I MORGON.",WALK_HOW,WANT_GO,WANT_THANKS,EV.trail,EV.scared,EV.pray,EV.better,EV.owl,EV.owlSay,EV.ran,EV.again,EV.yes,EV.jesus,EV.back,EV.sorry,EV.forgive,EV.end,EV.end2,EV.adult,CHEST_EMPTY,THRONE,CANDLE,TASK_GO,TASK_HOME,MODE_ASK,TASK_FREE,TASK_HELP,TASK_BUS].concat(TASK_PL.map(taskGoTo),Object.values(HOME_ASK),Object.keys(GAMES).map(wantGame),Object.values(WANT),Object.values(PL),Object.values(ROOM_HI),HELP.map(h=>h.t),HELP.flatMap(h=>h.c.map(c=>c[1])),VILLAINS.map(v=>EV.alarm(v)),VILLAINS.map(v=>EV.found(v)),VILLAINS.map(v=>v.why),WISE,TRYS,FAITH,PRAYERS.map(x=>x.s),PRAY_FOR.map(prayFor)).forEach(add);
+  [MISSION,GIFT,TOMORROW,CARE_ASK,HOW_BRUSH,HOW_WASH,BRUSH_DONE,WASH_DONE,BALL_MORE,BALL_DONE,DRAGFOOD,TOO_MANY,TOO_FEW,TRY,RAMSA_START,NIGHT,MORNING,FETCH,"VAD SKÖNT!","PLASK!","FLER STJÄRNOR I MORGON.",WALK_HOW,WANT_GO,WANT_THANKS,EV.trail,EV.scared,EV.pray,EV.better,EV.owl,EV.owlSay,EV.ran,EV.again,EV.yes,EV.jesus,EV.back,EV.sorry,EV.forgive,EV.end,EV.end2,EV.adult,CHEST_EMPTY,CHEST_OK,GIFT_HINT,MAP_HOW,THRONE,CANDLE,TASK_GO,TASK_HOME,MODE_ASK,TASK_FREE,TASK_HELP,TASK_BUS].concat(TASK_PL.map(taskGoTo),Object.values(HOME_ASK),Object.keys(GAMES).map(wantGame),Object.values(WANT),Object.values(PL),Object.values(ROOM_HI),HELP.map(h=>h.t),HELP.flatMap(h=>h.c.map(c=>c[1])),VILLAINS.map(v=>EV.alarm(v)),VILLAINS.map(v=>EV.found(v)),VILLAINS.map(v=>v.why),WISE,TRYS,FAITH,PRAYERS.map(x=>x.s),PRAY_FOR.map(prayFor)).forEach(add);
   SAGOR.forEach(g=>g.s.forEach(sc=>{add(sc[1]);add(sc[2][2]);add(sc[3][2])}));
   return[...out];
 }
@@ -822,7 +824,7 @@ const GEN={
 };
 
 /* ---------- En omgång ---------- */
-function startRound(g){if(g==="saga")return sagaStart();if(g==="ramsa")return ramsaStart();R={game:g,i:0,res:[],stars:0,seen:new Set(),q:null,first:true,lock:false};go("play");ask()}
+function startRound(g){if(g==="saga")return sagaStart();if(g==="ramsa")return ramsaStart();R={game:g,i:0,res:[],stars:0,seen:new Set(),q:null,first:true,lock:false};go("play");ask();if(g!=="lyssna"&&g!=="tal")talk(R.q.instr||GAMES[g].instr)}
 function paintDots(){const d=$("dots");d.textContent="";for(let i=0;i<(R.len||ROUND);i++){const e=document.createElement("i");e.className=i<R.res.length?(R.res[i]?"ok":"miss"):i===R.i?"now":"";d.append(e)}}
 function ask(){
   const g=R.game,lv=S.lv[g]||1,q=fresh(()=>GEN[g](lv));R.q=q;R.first=true;R.lock=false;R.pos=0;R.slips=0;R.miss=0;
@@ -895,7 +897,7 @@ function endRound(){finishRound(R.game,R.fr||0,ROUND)}
 /* ---------- Sagan: läs och välj vad som händer ---------- */
 function sagaStart(){
   const pool=SAGOR.filter(x=>x.t!==S.lastSaga),st=pick(pool.length?pool:SAGOR);S.lastSaga=st.t;
-  R={game:"saga",i:0,len:st.s.length,res:[],stars:0,story:st,q:null,lock:false};go("play");sagaScene();
+  R={game:"saga",i:0,len:st.s.length,res:[],stars:0,story:st,q:null,lock:false};go("play");sagaScene();talk(GAMES.saga.instr);
 }
 function sagaScene(){
   const sc=R.story.s[R.i],P=$("pPrompt"),St=$("pStage"),O=$("pOpts");
@@ -921,7 +923,7 @@ function ramsaStart(){
   O.textContent="";O.style.setProperty("--cols",1);
   const b=document.createElement("button");b.className="big drum";b.id="drum";b.textContent="🥁";b.setAttribute("aria-label","Trumma");b.style.touchAction="none";
   b.addEventListener("pointerdown",e=>{e.preventDefault();drumTap()});b.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();drumTap()}});O.append(b);
-  $("pInstrTxt").textContent=RAMSA_START;
+  $("pInstrTxt").textContent=RAMSA_START;talk(RAMSA_START);
 }
 function drumTap(){
   const r=R;if(!r||r.game!=="ramsa")return;
@@ -1146,13 +1148,13 @@ function walkBuild(){
   const rooms={},room=(id,i,hw,hd,floorC,wallC,bg)=>{const rg=new T.Group();rg.position.set(400+i*140,0,0);sc.add(rg);
     const fl=mesh(new T.PlaneGeometry(hw*2,hd*2+6),flat(floorC),0,.02,3,rg);fl.rotation.x=-Math.PI/2;
     box(hw*2+.6,8,.6,wallC,0,4,-hd,rg);box(.6,8,hd*2,wallC,-hw,4,0,rg);box(.6,8,hd*2,wallC,hw,4,0,rg);
-    const R={id,cx:400+i*140,cz:0,hw,hd,bg,g:rg,st:[]};rooms[id]=R;return R};
+    const R={id,cx:400+i*140,cz:0,hw,hd,bg,g:rg,st:[],obs:[]};rooms[id]=R;return R};
   const station=(R,id,e,act,name,x,z,fn,r)=>{R.st.push({id,e,act,x,z,fn,r});const k=z>0?.6:1;const far=R.id==='skola';if(name)sprite(textTex(name),(far?3.5:4.2)*k,(far?.88:1.05)*k,x,far?(z>3?2.6:3.5):(z>0?3.4:4.9),z,R.g);sprite(emoTex(e),(far?1.5:1.2)*k,(far?1.5:1.2)*k,x,far?(z>3?1.7:2.4):(z>0?2.5:3.7),z,R.g)};
   const door=R=>{box(2.6,.1,1.4,0xFF6FAE,0,.06,R.hd+1.6,R.g);station(R,"ut","🚪","GÅ UT","",0,R.hd+1.4,walkExitRoom,2.6)};
   /* Hemma: säng, garderob, spegel, badkar, matskål och leklåda. */
   let R=room("hem",0,11,7,0xF7DDB5,0xFFD3E8,0xFFE9F3);
   mesh(new T.CircleGeometry(3.4,28),flat(0xC9B6FF),0,.04,1,R.g).rotation.x=-Math.PI/2;[-6,6].forEach(x=>box(2.2,2,.2,0xBFE3FF,x,5,-6.7,R.g));
-  box(4.2,.9,3,0xFF9CC8,-7.6,.45,-4.8,R.g);box(4.2,1.8,.4,0x8457F0,-7.6,.9,-6.3,R.g);box(1.6,.4,1,0xffffff,-8.6,1.1,-5.6,R.g);station(R,"sang","🌙","SOVA","SÄNGEN",-7.6,-3.4,()=>sheetPray(true));
+  box(4.2,.9,3,0xFF9CC8,-7.6,.45,-4.8,R.g);box(4.2,1.8,.4,0x8457F0,-7.6,.9,-6.3,R.g);box(1.6,.4,1,0xffffff,-8.6,1.1,-5.6,R.g);station(R,"sang","🌙","SOVA","SÄNGEN",-7.6,-3.4,()=>sheetPray(true));R.obs.push([-7.6,-5.2,2.2],[-2.2,-6.1,1.7],[3,-6.2,1.5],[8,-5.2,2.2],[-8,3.5,1],[8,3.5,1.3]);
   box(2.8,4.8,1.2,0x8457F0,-2.2,2.4,-6.1,R.g);box(.12,4.2,.1,0xFFD25E,-2.2,2.4,-5.45,R.g);station(R,"garderob","🎀","KLÄ","GARDEROBEN",-2.2,-4.2,()=>go("shop"));
   box(2.4,1.4,1,0xffffff,3,.7,-6.2,R.g);mesh(new T.CircleGeometry(1,20),flat(0xBFE3FF),3,3,-6.65,R.g);station(R,"spegel","🖌️","BORSTA","SPEGELN",3,-4.2,()=>walkCare("brush",BRUSH_DONE));
   box(3.8,1.3,2.4,0xffffff,8,.65,-5,R.g);box(3.3,.1,1.9,0x8FD3FF,8,1.32,-5,R.g);station(R,"bad","🧽","BADA","BADKARET",8,-3,()=>walkCare("sponge",WASH_DONE));
@@ -1171,17 +1173,17 @@ function walkBuild(){
   box(3.6,1.6,1.4,0xffffff,0,.8,-7.2,R.g);box(.3,2.6,.3,0xFFD25E,0,3.2,-7.4,R.g);box(1.5,.3,.3,0xFFD25E,0,3.7,-7.4,R.g);mesh(new T.CircleGeometry(1.3,24),flat(0x8FD3FF),0,6.2,-8.15,R.g);
   station(R,"altare","🙏","BE EN BÖN","ALTARET",0,-5,()=>sheetPray(false),3.2);
   box(2,1,.8,0x9B6B4A,6.2,.5,-7.2,R.g);const flames=[-.6,0,.6].map(x=>{mesh(new T.CylinderGeometry(.09,.09,.6,8),0xffffff,6.2+x,1.3,-7.2,R.g);const f=sprite(emoTex("🔥"),.5,.5,6.2+x,1.9,-7.2,R.g);f.visible=false;return f});
-  station(R,"ljus","🕯️","TÄND ETT LJUS","LJUSEN",6.2,-5,sheetPrayFor,3);door(R);
+  station(R,"ljus","🕯️","TÄND ETT LJUS","LJUSEN",6.2,-5,sheetPrayFor,3);for(let i=0;i<4;i++)R.obs.push([-4.6,-1.3+i*2.4,2.3],[4.6,-1.3+i*2.4,2.3]);R.obs.push([0,-7.2,2],[6.2,-7.2,1.3]);door(R);
   /* Slottet: tronsal med skattkista. */
   R=room("slott",3,10,7,0xE9D3F5,0xFFE3F0,0xF6E6FF);
   box(3,.05,16,0xB4283C,0,.05,1,R.g);box(2.4,1,2,0xFFD25E,0,.5,-5.6,R.g);box(2.4,3.6,.4,0x8457F0,0,2.6,-6.4,R.g);[-1.4,1.4].forEach(x=>box(.4,1.6,2,0xFFD25E,x,1.2,-5.6,R.g));
   station(R,"tron","👑","SITT PÅ TRONEN","TRONEN",0,-3.6,()=>{W.x=W.room.cx;W.z=W.room.cz-4.6;W.dir=0;W.still=2;fx(["👑","✨"],6);sndWin();setBubble(THRONE)},3);
-  box(2.2,1.1,1.4,0x9B6B4A,6.5,.55,-4.6,R.g);box(2.3,.4,1.5,0xFFD25E,6.5,1.25,-4.6,R.g);station(R,"kista","🎁","ÖPPNA KISTAN","KISTAN",6.5,-2.8,walkChest,3);
+  box(2.2,1.1,1.4,0x9B6B4A,6.5,.55,-4.6,R.g);box(2.3,.4,1.5,0xFFD25E,6.5,1.25,-4.6,R.g);station(R,"kista","🎁","ÖPPNA KISTAN","KISTAN",6.5,-2.8,walkChest,3);R.obs.push([6.5,-4.6,1.4]);
   [-8,8].forEach(x=>{box(.5,6,.5,0xFFD0E6,x,3,-6.2,R.g);box(1.6,2.4,.1,0x9B6BFF,x*.55,5,-6.6,R.g)});door(R);
   /* Grottan: fyra stora kristaller. */
   R=room("grotta",4,8.5,6,0x6E6890,0x4A4466,0x2A2440);
   const crystals=[[0xFF6FAE,-4.5],[0x5AB4FF,-1.5],[0x58D6A9,1.5],[0xFFD25E,4.5]].map(([c,x])=>{const m=mesh(new T.OctahedronGeometry(1.15),new T.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.3}),x,1.5,-4.4,R.g);m.scale.set(1,1.5,1);return m});
-  station(R,"kristaller","💎","SPELA","KRISTALLERNA",0,-2.2,doCave,4.5);door(R);
+  station(R,"kristaller","💎","SPELA","KRISTALLERNA",0,-2.2,doCave,4.5);R.obs.push([-4.5,-4.4,1.2],[-1.5,-4.4,1.2],[1.5,-4.4,1.2],[4.5,-4.4,1.2]);door(R);
 
   const shadow=mesh(new T.CircleGeometry(1.2,20),new T.MeshBasicMaterial({color:0x42246E,transparent:true,opacity:.18}),0,.05,0);shadow.rotation.x=-Math.PI/2;
 
@@ -1190,7 +1192,7 @@ function walkBuild(){
     sleep:false,night:false,eat:0,eatF:null,careT:0,careK:"",careMsg:"",fxT:0,balls:0,blink:3,idle:30,zz:0};
   /* Styrning: dra var som helst på bilden. Ett kort tryck på enhörningen klappar den. */
   const wrap=$("wWrap"),joy=$("joy"),knob=$("knob"),ray=new T.Raycaster(),v2=new T.Vector2();let pid=null,ox=0,oy=0,far=false;
-  cv.addEventListener("pointerdown",e=>{if(pid!==null)return;pid=e.pointerId;far=false;try{cv.setPointerCapture(pid)}catch(x){}const b=wrap.getBoundingClientRect();ox=e.clientX;oy=e.clientY;joy.style.left=(ox-b.left)+"px";joy.style.top=(oy-b.top)+"px";knob.style.transform="";joy.hidden=false});
+  cv.addEventListener("pointerdown",e=>{if(pid!==null||!$("sheet").hidden)return;pid=e.pointerId;far=false;try{cv.setPointerCapture(pid)}catch(x){}const b=wrap.getBoundingClientRect();ox=e.clientX;oy=e.clientY;joy.style.left=(ox-b.left)+"px";joy.style.top=(oy-b.top)+"px";knob.style.transform="";joy.hidden=false});
   cv.addEventListener("pointermove",e=>{if(e.pointerId!==pid)return;let dx=(e.clientX-ox)/48,dy=(e.clientY-oy)/48;const d=Math.hypot(dx,dy);if(d>.2)far=true;if(d>1){dx/=d;dy/=d}w.jx=dx;w.jy=dy;knob.style.transform="translate("+dx*34+"px,"+dy*34+"px)"});
   const up=e=>{if(e.pointerId!==pid)return;pid=null;w.jx=w.jy=0;joy.hidden=true;
     if(!far&&e.type==="pointerup"){const b=cv.getBoundingClientRect();v2.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1);ray.setFromCamera(v2,cam);if(ray.intersectObject(u,true).length)walkPet()}};
@@ -1229,7 +1231,7 @@ function walkEat(f){
 function walkCare(kind,msg){const w=W;w.careT=2.4;w.careK=kind;w.careMsg=msg;w.fxT=0;setBubble(kind==="brush"?"VAD SKÖNT!":"PLASK!")}
 function walkBall(){
   const w=W;let x=w.x,z=w.z+9;
-  if(w.room){const R=w.room;do{x=R.cx+(Math.random()*2-1)*(R.hw-2);z=R.cz+(Math.random()*2-1)*(R.hd-2)}while(Math.hypot(x-w.x,z-w.z)<4)}
+  if(w.room){const R=w.room;for(let i=0;i<60;i++){x=R.cx+(Math.random()*2-1)*(R.hw-2);z=R.cz+(Math.random()*2-1)*(R.hd-2);if(Math.hypot(x-w.x,z-w.z)>=4&&R.obs.every(o=>Math.hypot(x-R.cx-o[0],z-R.cz-o[1])>o[2]+1))break}}
   else for(let i=0;i<40;i++){const an=Math.random()*Math.PI*2,d=9+Math.random()*5,bx=w.x+Math.cos(an)*d,bz=w.z+Math.sin(an)*d;if(Math.hypot(bx,bz)<WORLD_R-4&&PLACES.every(p=>Math.hypot(bx-p.x,bz-p.z)>p.r+2.5)){x=bx;z=bz;break}}
   w.ball.position.set(x,.5,z);w.ball.visible=true;setBubble(FETCH);tone(300,0,.1,"sine",.2);
 }
@@ -1266,7 +1268,9 @@ function walkFrame(t){
   const busy=w.sleep||w.eat>0||w.careT>0||!$("sheet").hidden,sp=busy?0:Math.hypot(w.jx,w.jy),moving=sp>.08,run=sp>.86;
   if(moving){
     const v=(run?10.5:6.5)*Math.min(1,sp);w.x+=w.jx/sp*v*dt;w.z+=w.jy/sp*v*dt;
-    if(w.room){const R=w.room;w.x=Math.max(R.cx-R.hw+1.2,Math.min(R.cx+R.hw-1.2,w.x));w.z=Math.max(R.cz-R.hd+1.8,w.z);if(w.z>R.cz+R.hd+2.6){walkExitRoom();return}}
+    if(w.room){const R=w.room;w.x=Math.max(R.cx-R.hw+1.2,Math.min(R.cx+R.hw-1.2,w.x));w.z=Math.max(R.cz-R.hd+1.8,w.z);if(w.z>R.cz+R.hd+2.6){walkExitRoom();return}
+      const ob=R.id==="skola"?Object.values(w.schoolSt).filter(o=>!o.st.off).map(o=>[o.st.x,-2.4,1.5]):R.obs;
+      ob.forEach(o=>{const ex=w.x-(R.cx+o[0]),ez=w.z-(R.cz+o[1]),e=Math.hypot(ex,ez);if(e<o[2]&&e>0){w.x=R.cx+o[0]+ex/e*o[2];w.z=R.cz+o[1]+ez/e*o[2]}})}
     else{const d=Math.hypot(w.x,w.z);if(d>WORLD_R){w.x*=WORLD_R/d;w.z*=WORLD_R/d}
       if(Math.abs(w.x-w.mazeP.x)<16&&Math.abs(w.z-w.mazeP.z)<16)for(let q=0;q<2;q++)w.walls.forEach(a=>{const px=Math.max(a[0],Math.min(a[1],w.x)),pz=Math.max(a[2],Math.min(a[3],w.z)),ex=w.x-px,ez=w.z-pz,e=Math.hypot(ex,ez);if(e<.85&&e>0){w.x=px+ex/e*.85;w.z=pz+ez/e*.85}})}
     if(!w.room)w.trees.forEach(tr=>{const ex=w.x-tr.position.x,ez=w.z-tr.position.z,e=Math.hypot(ex,ez);if(e<1.3&&e>0){w.x=tr.position.x+ex/e*1.3;w.z=tr.position.z+ez/e*1.3}});
@@ -1412,11 +1416,13 @@ function walkTaskTick(dt,busy){
 }
 function walkArrow(){
   const w=W,ev=w.ev;let t=null;
-  if(ev){if(ev.st==="trail"){const m=ev.marks[ev.idx];if(m)t={x:m.position.x,z:m.position.z,e:"🐾"}}else if(ev.st==="meet")t={x:ev.g.position.x,z:ev.g.position.z,e:"🐾"};else{const b=w.bunnies[0].g;t={x:b.position.x,z:b.position.z,e:"🐰"}}}
+  if(w.dest&&!w.room){if(Math.hypot(w.dest.x-w.x,w.dest.z-w.z)<6)w.dest=null;else t=w.dest}
+  if(t){}
+  else if(ev){if(ev.st==="trail"){const m=ev.marks[ev.idx];if(m)t={x:m.position.x,z:m.position.z,e:"🐾"}}else if(ev.st==="meet")t={x:ev.g.position.x,z:ev.g.position.z,e:"🐾"};else{const b=w.bunnies[0].g;t={x:b.position.x,z:b.position.z,e:"🐰"}}}
   else if(S.task&&!w.sleep){const k=S.task;
     if(k.t==="hem"){const p=PLACES[0];t={x:p.x,z:p.z+p.r,e:"🏠"}}
     else if(k.t==="skola"){const p=PLACES[1];t={x:p.x,z:p.z+p.r,e:"🏫"}}
-    else if(k.t==="plats"){const p=plOf(k.id);t=k.id==="labyrint"&&Math.hypot(w.x-p.x,w.z-(p.z+p.k))<8?{x:w.goal[0],z:w.goal[1],e:"🎁"}:{x:p.x,z:p.z+(p.k||p.r),e:p.e}}
+    else if(k.t==="plats"){const p=plOf(k.id);t=k.id==="labyrint"&&(Math.hypot(w.x-p.x,w.z-(p.z+p.k))<8||(Math.abs(w.x-p.x)<13&&Math.abs(w.z-p.z)<13))?{x:w.goal[0],z:w.goal[1],e:"🎁"}:{x:p.x,z:p.z+(p.k||p.r),e:p.e}}
     else if(k.t==="hjalp"){const b=w.bunnies[1].g;t={x:b.position.x,z:b.position.z,e:"💬"}}}
   const a=$("wArrow");if(w.room){const ts=taskStation();t=ts?{x:w.room.cx+ts.x,z:w.room.cz+ts.z,e:ts.e}:null}
   if(!t||Math.hypot(t.x-w.x,t.z-w.z)<(w.room?3:5)){if(!a.hidden)a.hidden=true;return}
@@ -1455,7 +1461,7 @@ function quiz(title,text,n,make,done){
   let i=0,firsts=0;
   const next=()=>{
     if(i>=n){done(firsts);return}
-    const q=make(i);let miss=0,lock=false;
+    const q=make(i);let miss=0,lock=false;if(i===0||q.text)talk(q.text||text);
     sheet(title+"  "+(i+1)+"/"+n,b=>{
       const hint=shText(b,q.text||text);
       if(q.prompt){const p=document.createElement("div");p.className="qprompt "+(q.pcls||"");p.textContent=q.prompt;b.append(p)}
@@ -1493,7 +1499,7 @@ function doBro(){quiz("BRON",PL.bro,3,()=>GEN.monster(Math.min(2,plLevel("bro"))
 /* Trädgården: lägg rätt antal i korgen, och sortera frukt och grönsaker. */
 function doGarden(){
   const lv=plLevel("tradgard"),n=lv===1?rnd(3,6):lv===2?rnd(6,10):rnd(9,15),ico=pick(["🥕","🍎","🍓"]);
-  sheetCount("TRÄDGÅRDEN","LÄGG "+n+" "+ico+" I KORGEN.",n,[{v:1,ico,label:""}],(d,t)=>{const k=document.createElement("div");k.className="basket";k.textContent=t?ico.repeat(t):"🧺";d.append(k)},ok=>{
+  talk(PL.count);sheetCount("TRÄDGÅRDEN","LÄGG "+n+" "+ico+" I KORGEN.",n,[{v:1,ico,label:""}],(d,t)=>{const k=document.createElement("div");k.className="basket";k.textContent=t?ico.repeat(t):"🧺";d.append(k)},ok=>{
     const A=CATS[1],B=CATS[4],items=shuffle(shuffle(A).slice(0,3).concat(shuffle(B).slice(0,3)));
     quiz("TRÄDGÅRDEN",PL.sort,lv===1?4:6,i=>({prompt:items[i],pcls:"pic",cols:2,opts:[{t:"🍎 FRUKT",cls:"choice",ok:A.includes(items[i])},{t:"🥕 GRÖNSAK",cls:"choice",ok:B.includes(items[i])}]}),f=>placeDone("tradgard",f+ok,(lv===1?4:6)+1,PL.gardenOk));
   });
@@ -1502,7 +1508,7 @@ function doGarden(){
 function doMarket(){
   const lv=plLevel("marknad"),price=lv===1?rnd(1,2)*10+rnd(1,4):lv===2?rnd(1,3)*10+rnd(5,9):rnd(3,6)*10+rnd(1,9),thing=pick(["🎈","🧸","🍭","🪁","📕","🎨"]);
   const units=lv===1?[{v:10,ico:"🟡",label:"10"},{v:1,ico:"🟤",label:"1"}]:[{v:10,ico:"🟡",label:"10"},{v:5,ico:"⚪",label:"5"},{v:1,ico:"🟤",label:"1"}];
-  sheetCount("MARKNADEN",thing+" KOSTAR "+price+" KRONOR. "+PL.pay,price,units,(d,t,h)=>{const c=document.createElement("div");c.className="coins";c.textContent=h.length?h.slice().sort((a,b)=>b.v-a.v).map(u=>u.ico).join(""):"👛";d.append(c);
+  talk(PL.pay);sheetCount("MARKNADEN",thing+" KOSTAR "+price+" KRONOR. "+PL.pay,price,units,(d,t,h)=>{const c=document.createElement("div");c.className="coins";c.textContent=h.length?h.slice().sort((a,b)=>b.v-a.v).map(u=>u.ico).join(""):"👛";d.append(c);
     if(lv<3){const s=document.createElement("div");s.className="qprompt calc";s.textContent=t;d.append(s)}},ok=>placeDone("marknad",ok,1,PL.payOk));
 }
 /* Grottan: kristallerna lyser i en ordning. Hon gör likadant. Blir det fel visas ordningen igen. */
@@ -1511,7 +1517,7 @@ function doCave(){
   const flash=k=>{btns[k].classList.add("lit");const c=W&&W.crystals[k];if(c)c.material.emissiveIntensity=1;tone(freq[k],0,.25,"triangle",.2);setTimeout(()=>{if(btns[k])btns[k].classList.remove("lit");if(c)c.material.emissiveIntensity=.3},300)};
   const play=()=>{busy=true;pos=0;seq.forEach((k,i)=>setTimeout(()=>{if(!$("sheet").hidden)flash(k)},500+i*560));setTimeout(()=>{busy=false},500+seq.length*560)};
   const round=()=>{miss=false;seq=[];for(let i=0;i<lv+1+r;i++)seq.push(rnd(0,3));play()};
-  sheet("GROTTAN",b=>{hint=shText(b,PL.cave);const g=shGrid(b,2);g.classList.add("crystals");
+  talk(PL.cave);sheet("GROTTAN",b=>{hint=shText(b,PL.cave);const g=shGrid(b,2);g.classList.add("crystals");
     cols.forEach((c,k)=>{const bt=document.createElement("button");bt.className="crystal";bt.style.background=c;bt.setAttribute("aria-label","Kristall "+(k+1));
       bt.onclick=()=>{if(busy)return;flash(k);
         if(k===seq[pos]){pos++;if(pos>=seq.length){if(!miss)firsts++;r++;sndOk();if(r>=rounds)setTimeout(()=>placeDone("grotta",firsts,rounds,PL.caveOk),500);else{busy=true;hint.textContent=PL.cave;setTimeout(round,900)}}}
@@ -1537,7 +1543,7 @@ function doPads(){
   if(lv===1)seq=[10,20,30,40,50];else if(lv===2){const a=rnd(2,8)*10-2;seq=[a,a+1,a+2,a+3,a+4]}else{const st=pick([2,5]),a=st*rnd(1,4);seq=[a,a+st,a+2*st,a+3*st,a+4*st]}
   const order=shuffle([0,1,2,3,4]);
   w.pads.forEach((pd,i)=>{const k=order[i],an=k/5*Math.PI*2+.5;pd.n=seq[i];pd.done=false;pd.g.position.set(P.x+Math.cos(an)*4.4,.12,P.z+Math.sin(an)*4.4);pd.g.visible=true;pd.leaf.material.color.setHex(0x4FBF7B);pd.lab.material.map=textTex(String(seq[i]));pd.lab.material.needsUpdate=true});
-  w.padGame={seq,i:0,miss:0,cool:0,firsts:5};setBubble(PL.pads);
+  w.padGame={seq,i:0,miss:0,cool:2.5,firsts:5};setBubble(PL.pads);
 }
 function walkPadsTick(dt){
   const w=W,pg=w.padGame;if(!pg)return;const P=PLACES.find(p=>p.id==="damm");
@@ -1576,7 +1582,7 @@ function walkExitRoom(){
 }
 function walkChest(){
   const D=dayState();if(D.chest){setBubble(CHEST_EMPTY);sndTap();return}
-  D.chest=1;S.stars+=5;S.total+=5;save();paintHome();fx(["⭐","💎","✨"],12,3);sndWin();setBubble(PL.gateOk);
+  D.chest=1;S.stars+=5;S.total+=5;save();paintHome();fx(["⭐","💎","✨"],12,3);sndWin();setBubble(CHEST_OK);
 }
 
 /* ---------- Rutan som öppnas när man går in någonstans ---------- */
@@ -1601,8 +1607,10 @@ function sheetPrayFor(){
 }
 /* Kartan: en bild av världen uppifrån. */
 function sheetMap(){
-  sheet("KARTAN",b=>{const m=document.createElement("div");m.className="minimap";const put=(e,x,z,cls,txt)=>{const d=document.createElement("div");d.className="mm "+(cls||"");d.style.left=(50+x/WORLD_R*46)+"%";d.style.top=(50+z/WORLD_R*46)+"%";d.textContent=e;if(txt){const s=document.createElement("small");s.textContent=txt;d.append(s)}m.append(d)};
-    PLACES.forEach(p=>put(p.e,p.x,p.z,"",p.n));if(W){const q=W.room?W.out:W;put("🦄",q.x,q.z,"me")}b.append(m)});
+  sheet("KARTAN",b=>{shText(b,MAP_HOW);talk(MAP_HOW);const m=document.createElement("div");m.className="minimap";
+    const put=(e,x,z,cls,txt,fn)=>{const d=document.createElement(fn?"button":"div");d.className="mm "+(cls||"");d.style.left=(50+x/WORLD_R*46)+"%";d.style.top=(50+z/WORLD_R*46)+"%";d.textContent=e;if(txt){const sm=document.createElement("small");sm.textContent=txt;d.append(sm)}if(fn)d.onclick=fn;m.append(d)};
+    PLACES.forEach(p=>put(p.e,p.x,p.z,"",p.n,()=>{sndTap();sheetClose();if(W.room)walkExitRoom();W.dest={x:p.x,z:p.z+(p.k||p.r),e:p.e};setBubble(TASK_GO)}));
+    if(W){const q=W.room?W.out:W;put("🦄",q.x,q.z,"me")}b.append(m)});
 }
 
 /* ---------- Dagens uppdrag ---------- */
@@ -1630,24 +1638,26 @@ function careDone(kind,msg){
 }
 
 /* ---------- Mata och klä ---------- */
+/* Äpplet är gratis när stjärnorna inte räcker, så att enhörningen aldrig blir utan mat. */
+function foodCost(f){return f===FOODS[0]&&S.stars<f.c?0:f.c}
 function paintFood(){
   const box=$("foods");box.textContent="";const full=hunger()>=5;
   $("fMsg").textContent=full?"JAG ÄR MÄTT. TACK!":"VAD VILL "+(S.name||"ENHÖRNINGEN")+" ÄTA?";
-  FOODS.forEach(f=>{const b=document.createElement("button");b.className="big item"+(S.stars<f.c||full?" poor":"");
-    const i=document.createElement("span");i.className="ico";i.textContent=f.ico;const c=document.createElement("span");c.className="cost";c.textContent="⭐ "+f.c;
+  FOODS.forEach(f=>{const cost=foodCost(f),b=document.createElement("button");b.className="big item"+(S.stars<cost||full?" poor":"");
+    const i=document.createElement("span");i.className="ico";i.textContent=f.ico;const c=document.createElement("span");c.className="cost";c.textContent=cost?"⭐ "+cost:"GRATIS";
     b.append(i,f.n,c);b.onclick=()=>feed(f,b);box.append(b)});
 }
 function nope(b){b.classList.remove("no");void b.offsetWidth;b.classList.add("no");sndNo()}
 function feed(f,b){
   const h=hunger();
   if(h>=5){nope(b);$("fMsg").textContent="JAG ÄR MÄTT. TACK!";return}
-  if(S.stars<f.c){nope(b);$("fMsg").textContent="DU BEHÖVER FLER STJÄRNOR. SPELA ETT SPEL!";return}
+  if(S.stars<foodCost(f)){nope(b);$("fMsg").textContent="DU BEHÖVER FLER STJÄRNOR. TA ETT ÄPPLE!";return}
   sndTap();go("home");walkEat(f);
 }
 /* Stjärnorna dras när enhörningen har ätit upp. */
 function eat(f){
   if(!f)return;if(S.task&&S.task.t==="hem"&&S.task.st==="skal")taskDone();
-  S.stars-=f.c;S.fed=Math.min(5,hunger()+f.h);S.fedAt=Date.now();const up=addXp(f.h);save();
+  S.stars-=foodCost(f);S.fed=Math.min(5,hunger()+f.h);S.fedAt=Date.now();const up=addXp(f.h);save();
   paintHome();setBubble(up?grewLine(up):pick(fedLines(f)));sndOk();joy();burst([f.ico,"💗","💖"],up?14:8);if(up)setTimeout(sndWin,400);
 }
 function paintShop(){
