@@ -206,6 +206,7 @@ body[data-bg="slott"] #scene::before{content:"🏰";position:absolute;right:6%;b
 #pOpts button.used{visibility:hidden}
 @keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 @keyframes pop{50%{transform:scale(1.12)}}
+#wJump.hot{outline:6px solid #FF6FAE;outline-offset:3px;animation:pop .9s ease-in-out infinite}
 #pet.mini{position:absolute;right:4px;bottom:2px;height:74px;max-width:none;margin:0;transform:none;animation:none;z-index:1;pointer-events:none}
 #pet.mini.joy{animation:hop .45s ease-in-out 2}
 @keyframes hop{50%{transform:translateY(-16px) rotate(4deg)}}
@@ -956,7 +957,7 @@ const PLACES=[
   {id:"skola",n:"SKOLAN",e:"🏫",x:-30,z:-18,r:6.4,act:"GÅ IN"},
   {id:"kyrka",n:"KYRKAN",e:"⛪",x:30,z:-18,r:6.4,act:"GÅ IN"},
   {id:"slott",n:"SLOTTET",e:"🏰",x:0,z:-58,r:8.5,act:"ÖPPNA PORTEN"},
-  {id:"damm",n:"DAMMEN",e:"🦆",x:24,z:16,r:0,s:7.5,a:10,act:"HOPPA PÅ TALEN"},
+  {id:"damm",n:"DAMMEN",e:"🦆",x:24,z:16,r:0,s:11.5,a:14,act:"HOPPA PÅ TALEN"},
   {id:"bro",n:"BRON",e:"🌉",x:-21,z:18,r:0,s:8,a:6,act:"LAGA BRON"},
   {id:"tradgard",n:"TRÄDGÅRDEN",e:"🥕",x:-42,z:36,r:0,s:7,a:6.5,act:"HJÄLP TILL"},
   {id:"marknad",n:"MARKNADEN",e:"🛒",x:44,z:38,r:3.6,act:"HANDLA"},
@@ -1048,7 +1049,7 @@ function walkBuild(){
   P=PLACES[3];g=new T.Group();g.position.set(P.x,0,P.z);sc.add(g);P.g=g;
   box(11,8,8,0xFFE3F0,0,4,0,g);const gate=box(2.6,4,.3,0x8457F0,0,2,4.05,g);box(2.4,3.8,.1,0x2A2440,0,1.9,4.02,g);
   [[-6,-4],[6,-4],[-6,4],[6,4]].forEach(([x,z])=>{mesh(new T.CylinderGeometry(1.8,1.8,11,12),0xFFD0E6,x,5.5,z,g);mesh(new T.ConeGeometry(2.3,3.4,12),0x9B6BFF,x,12.7,z,g)});label(P,5.6,4.8);
-  P=PLACES[4];const PD=P,pond=mesh(new T.CircleGeometry(7,36),flat(0x8FD3FF),P.x,.04,P.z);pond.rotation.x=-Math.PI/2;
+  P=PLACES[4];const PD=P,pond=mesh(new T.CircleGeometry(11,44),flat(0x8FD3FF),P.x,.04,P.z);pond.rotation.x=-Math.PI/2;
   const ducks=[0,1,2].map(i=>{const d=new T.Group();sc.add(d);mesh(new T.SphereGeometry(.45,12,10),0xFFD84D,0,.35,0,d).scale.set(1,.8,1.3);mesh(new T.SphereGeometry(.28,10,8),0xFFD84D,0,.8,.4,d);mesh(new T.ConeGeometry(.1,.25,6),0xFF9A4D,0,.78,.72,d).rotation.x=Math.PI/2;return d});
   sprite(textTex(P.n),6.4,1.6,P.x,4.2,P.z-7);
   [0xFF5C7A,0xFF9A4D,0xFFD84D,0x5ED69A,0x5AB4FF,0x9B6BFF].forEach((c,i)=>mesh(new T.TorusGeometry(26-i*1.3,.7,8,48,Math.PI),flat(c),0,0,-78));
@@ -1111,7 +1112,7 @@ function walkBuild(){
   const think=sprite(emoTex("📖"),1.5,1.5,0,5.3,.4,u);think.visible=false;
   const pl=id=>PLACES.find(p=>p.id===id),tag=(p,h,dz)=>sprite(textTex(p.n),6.4,1.6,p.x,h,p.z+(dz||0));
   /* Näckrosorna i dammen. De läggs ut när hon börjar hoppa. */
-  const pads=[0,1,2,3,4].map(()=>{const pg=new T.Group();sc.add(pg);pg.visible=false;const leaf=mesh(new T.CylinderGeometry(1.15,1.15,.14,18),new T.MeshLambertMaterial({color:0x4FBF7B}),0,0,0,pg),lab=sprite(textTex("10"),4.4,1.1,0,1.7,0,pg);return{g:pg,leaf,lab,n:0,done:false}});
+  const pads=[0,1,2,3,4].map(()=>{const pg=new T.Group();sc.add(pg);pg.visible=false;const leaf=mesh(new T.CylinderGeometry(2.4,2.4,.16,24),new T.MeshLambertMaterial({color:0x4FBF7B}),0,0,0,pg),lab=sprite(textTex("10"),7.2,1.8,0,2.6,0,pg);return{g:pg,leaf,lab,n:0,done:false}});
   /* Bron över bäcken. Plankorna syns när hon har lagat den. */
   P=pl("bro");const brG=new T.Group();brG.position.set(P.x,0,P.z);brG.rotation.y=Math.atan2(-42,36);sc.add(brG);
   const stream=mesh(new T.PlaneGeometry(24,4.8),flat(0x8FD3FF),0,.05,0,brG);stream.rotation.x=-Math.PI/2;
@@ -1250,6 +1251,8 @@ function walkAct(force){
     PLACES.forEach(p=>{if(p.act&&Math.hypot(w.x-p.x,w.z-(p.z+p.r*.5))<(p.a||p.r+3.6))n=p});
     if(n&&n.id==="slott"&&(w.gateOpen||(dayState().pl||{}).slott))n={id:"slott",e:"🏰",act:"GÅ IN",key:"slott2"};
     w.spots.forEach(sp=>{if(sp.on()){const q=sp.pos();if(Math.hypot(w.x-q[0],w.z-q[1])<sp.r)n=sp}});
+    /* Näckrosorna: står hon på ett blad blir den stora knappen en hoppknapp. */
+    if(w.padGame){n=null;w.pads.forEach(pd=>{if(!pd.done&&Math.hypot(pd.g.position.x-w.x,pd.g.position.z-w.z)<2.9)n={id:"pad",key:"pad"+pd.n,e:"⬆️",act:"HOPPA",fn:walkJump}})}
   }
   const key=n?(n.key||n.id):"";if(!force&&key===w.nearKey)return;
   w.nearKey=key;w.near=n;const b=$("wAct");b.hidden=!n;if(n){b.textContent=n.e+" "+n.act;b.classList.toggle("long",n.act.length>9)}
@@ -1284,7 +1287,7 @@ function walkFrame(t){
   /* Den vänder sig mot henne när någon pratar i en ruta, eller när hon klappar den. */
   if(w.faceT>0)w.faceT-=dt;if(!moving&&!w.sleep&&w.eat<=0&&(w.faceT>0||!$("sheet").hidden))w.dir=w.cy+Math.PI;
   let d=w.dir-w.u.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));w.u.rotation.y+=d*Math.min(1,dt*10);
-  w.vy-=24*dt;w.y+=w.vy*dt;if(w.y<=0){w.y=0;w.vy=0}
+  const air=w.y>0;w.vy-=24*dt;w.y+=w.vy*dt;if(w.y<=0){w.y=0;w.vy=0;if(air)w.land=1}
   const bob=moving?Math.abs(Math.sin(w.phase*2))*(run?.22:.08):0,lie=w.sleep?-.62:0;
   w.u.position.set(w.x,w.y+bob+lie,w.z);w.shadow.position.set(w.x,.05,w.z);const ss=1/(1+w.y*.25);w.shadow.scale.set(ss,ss,ss);
   /* Benen: svänger när den går, viks in när den sover. */
@@ -1320,7 +1323,7 @@ function walkFrame(t){
   const b1=w.bunnies[1];if(b1&&!b1.kind)b1.hold=w.talk.visible&&Math.hypot(b1.g.position.x-w.x,b1.g.position.z-w.z)<7;
   walkAct();
   if(!busy&&S.mode!=="fri"){w.idle-=dt;if(w.idle<=0){w.idle=75;if($("wBubble").hidden)setBubble(S.task&&!w.ev?taskText():chatter())}}
-  const open=!$("sheet").hidden,k=Math.min(1,dt*6||1),back=14.5+(open?8:0),cx=w.x+bx*back,cz=w.z+bz*back,cy=9.2+(open?4:0);w.look=(w.look||17.5)+((open?14.2:17.5)-(w.look||17.5))*k;w.cam.position.x+=(cx-w.cam.position.x)*k;w.cam.position.z+=(cz-w.cam.position.z)*k;w.cam.position.y+=(cy-w.cam.position.y)*k;w.cam.lookAt(w.cam.position.x-bx*w.look,open?0:2,w.cam.position.z-bz*w.look);
+  const open=!$("sheet").hidden,k=Math.min(1,dt*6||1),back=14.5+(open?8:w.padGame?4.5:0),cx=w.x+bx*back,cz=w.z+bz*back,cy=9.2+(open?4:w.padGame?5.5:0);w.look=(w.look||17.5)+((open?14.2:17.5)-(w.look||17.5))*k;w.cam.position.x+=(cx-w.cam.position.x)*k;w.cam.position.z+=(cz-w.cam.position.z)*k;w.cam.position.y+=(cy-w.cam.position.y)*k;w.cam.lookAt(w.cam.position.x-bx*w.look,open?0:2,w.cam.position.z-bz*w.look);
   w.r.render(w.sc,w.cam);
 }
 
@@ -1547,19 +1550,22 @@ function doPads(){
   const w=W,lv=plLevel("damm"),P=PLACES.find(p=>p.id==="damm");let seq;
   if(lv===1)seq=[10,20,30,40,50];else if(lv===2){const a=rnd(2,8)*10-2;seq=[a,a+1,a+2,a+3,a+4]}else{const st=pick([2,5]),a=st*rnd(1,4);seq=[a,a+st,a+2*st,a+3*st,a+4*st]}
   const order=shuffle([0,1,2,3,4]);
-  w.pads.forEach((pd,i)=>{const k=order[i],an=k/5*Math.PI*2+.5;pd.n=seq[i];pd.done=false;pd.g.position.set(P.x+Math.cos(an)*4.4,.12,P.z+Math.sin(an)*4.4);pd.g.visible=true;pd.leaf.material.color.setHex(0x4FBF7B);pd.lab.material.map=textTex(String(seq[i]));pd.lab.material.needsUpdate=true});
-  w.padGame={seq,i:0,miss:0,cool:2.5,firsts:5};setBubble(PL.pads);
+  w.pads.forEach((pd,i)=>{const k=order[i],an=k/5*Math.PI*2+.5;pd.n=seq[i];pd.done=false;pd.g.position.set(P.x+Math.cos(an)*7.2,.12,P.z+Math.sin(an)*7.2);pd.g.visible=true;pd.leaf.material.color.setHex(0x4FBF7B);pd.lab.material.map=textTex(String(seq[i]));pd.lab.material.needsUpdate=true});
+  w.padGame={seq,i:0,miss:0,cool:1,firsts:5};w.land=0;$("wJump").classList.add("hot");setBubble(PL.pads);
 }
+function walkPadsEnd(){const w=W;w.padGame=null;$("wJump").classList.remove("hot")}
+/* Näckrosorna: man hoppar på dem. Ett blad räknas först när enhörningen landar på det, så att man kan gå förbi fel blad utan att det blir fel. */
 function walkPadsTick(dt){
-  const w=W,pg=w.padGame;if(!pg)return;const P=PLACES.find(p=>p.id==="damm");
-  if(Math.hypot(w.x-P.x,w.z-P.z)>26){w.padGame=null;w.pads.forEach(p=>p.g.visible=false);return}
-  pg.cool-=dt;
+  const w=W,pg=w.padGame;if(!pg){w.land=0;return}const P=PLACES.find(p=>p.id==="damm");
+  if(Math.hypot(w.x-P.x,w.z-P.z)>30){walkPadsEnd();w.pads.forEach(p=>p.g.visible=false);return}
+  pg.cool-=dt;const land=w.land;w.land=0;let near=null,nd=2.9;
   w.pads.forEach(pd=>{if(pd.done)return;const d=Math.hypot(pd.g.position.x-w.x,pd.g.position.z-w.z);
     pd.g.position.y=.12+(pg.miss>=2&&pd.n===pg.seq[pg.i]?Math.abs(Math.sin(w.last/200))*.5:0);
-    if(d>1.5)return;
-    if(pd.n===pg.seq[pg.i]){pd.done=true;pd.leaf.material.color.setHex(0xFFD25E);pg.i++;pg.miss=0;tone(440+pg.i*80,0,.2,"triangle",.2);say(String(pd.n));fx(["💦"],2,1);
-      if(pg.i>=pg.seq.length){const f=pg.firsts;w.padGame=null;setTimeout(()=>{w.pads.forEach(p=>p.g.visible=false);placeDone("damm",f>=5?3:f>=3?2:1,3,PL.padsOk)},600)}}
-    else if(pg.cool<=0){pg.cool=1.6;pg.miss++;pg.firsts--;sndNo();fx(["💦"],3,1);setBubble(pick(TRYS))}});
+    if(d<nd){nd=d;near=pd}});
+  if(!land||!near||pg.cool>0)return;const pd=near;
+  if(pd.n===pg.seq[pg.i]){pd.done=true;pd.g.position.y=.12;pd.leaf.material.color.setHex(0xFFD25E);pg.i++;pg.miss=0;sndPling();say(String(pd.n));fx(["💦","⭐"],3,1);
+    if(pg.i>=pg.seq.length){const f=pg.firsts;walkPadsEnd();setTimeout(()=>{w.pads.forEach(p=>p.g.visible=false);placeDone("damm",f>=5?3:f>=3?2:1,3,PL.padsOk)},600)}}
+  else{pg.cool=.8;pg.miss++;pg.firsts--;sndNo();fx(["💦"],3,1);setBubble(pick(TRYS))}
 }
 /* Vännerna: en kanin har en pratbubbla över sig när någon behöver hjälp. */
 function doHelp(){
