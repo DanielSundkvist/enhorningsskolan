@@ -592,14 +592,14 @@ function hush(){
   try{if(player){player.onended=null;player.onerror=null;if(!player.paused)player.pause()}}catch(e){}
   try{if(canSS&&(speechSynthesis.speaking||speechSynthesis.pending))speechSynthesis.cancel()}catch(e){}
 }
-function say(text){
-  if(!text)return;hush();const tok=talkTok,list=segs(text);let i=0;
+function say(text,rate){
+  if(!text)return;hush();const tok=talkTok,list=segs(text);let i=0;rate=rate||1;
   const next=()=>{
     if(tok!==talkTok||i>=list.length)return;const x=list[i++],id=speechId(x);
     if(player&&CLIPS.has(id)){
       let moved=false;const fall=()=>{if(!moved&&tok===talkTok){moved=true;next()}};
       player.onended=()=>{if(!moved){moved=true;next()}};player.onerror=fall;
-      try{player.src=clipUrl(id);const p=player.play();if(p&&p.catch)p.catch(fall)}catch(e){fall()}
+      try{player.src=clipUrl(id);try{player.preservesPitch=player.webkitPreservesPitch=player.mozPreservesPitch=false}catch(e){}player.defaultPlaybackRate=player.playbackRate=rate;const p=player.play();if(p&&p.catch)p.catch(fall)}catch(e){fall()}
     }else if(CLIPS.size)next();
     else fallbackSay(x,next);
   };
@@ -664,7 +664,7 @@ const sndTap=()=>tone(520,0,.08,"sine",.1);
 function hunger(){return Math.max(0,Math.min(5,S.fed-Math.floor((Date.now()-S.fedAt)/H3)))}
 function level(){let l=1,x=S.xp;while(x>=2+2*l){x-=2+2*l;l++}return{l,x,need:2+2*l}}
 function addXp(n){const a=level().l;S.xp+=n;const b=level().l;return b>a?b:0}
-function setBubble(t){$("bubble").textContent=t;const b=$("wBubble");b.textContent=t;b.hidden=false;clearTimeout(bubT);bubT=setTimeout(()=>{b.hidden=true},8000);if(cur==="walk"&&S.talk!==false)say(t)}
+function setBubble(t,rate,pre){$("bubble").textContent=t;const b=$("wBubble");b.textContent=(pre?pre+" ":"")+t;b.hidden=false;clearTimeout(bubT);bubT=setTimeout(()=>{b.hidden=true},8000);if(cur==="walk"&&S.talk!==false)say(t,rate)}
 function chatter(){
   const r=Math.random();return pick(r<.15?FAITH:r<.6?WISE:CHAT);
 }
@@ -991,9 +991,9 @@ const EV={alarm:v=>"HJÄLP! NÅGON HAR TAGIT "+v.what+"!",trail:"FÖLJ SPÅREN!"
   back:"NU GÅR VI TILL KANINEN.",sorry:"FÖRLÅT, KANIN. HÄR ÄR DINA SAKER. OCH EN PRESENT.",forgive:"JAG FÖRLÅTER DIG. VILL DU LEKA?",end:"GUD FÖRLÅTER. VI KAN OCKSÅ FÖRLÅTA.",end2:"MAN KAN FÖRLÅTA MÅNGA GÅNGER.",adult:"HJÄLPER DET INTE? SÄG TILL EN VUXEN."};
 /* Kompisarna i världen. Man går fram till en kompis och trycker på knappen. Då kan man prata eller leka. */
 const KOMPIS=[
-  {id:"nova",n:"NOVA",e:"🐰",art:"KANIN",kind:"kanin",col:0xFFD1E8,acc:0x9B6BFF,x:-6,z:22},
-  {id:"toffe",n:"TOFFE",e:"🐶",art:"HUNDVALP",kind:"valp",col:0xE8B27A,acc:0x5AB4FF,x:13,z:-6},
-  {id:"mira",n:"MIRA",e:"🐱",art:"KATT",kind:"katt",col:0xFFD98A,acc:0xFF6FAE,x:40,z:4}];
+  {id:"nova",n:"NOVA",e:"🐰",art:"KANIN",kind:"kanin",rate:1.24,col:0xFFD1E8,acc:0x9B6BFF,x:-6,z:22},
+  {id:"toffe",n:"TOFFE",e:"🐶",art:"HUNDVALP",kind:"valp",rate:.84,col:0xE8B27A,acc:0x5AB4FF,x:13,z:-6},
+  {id:"mira",n:"MIRA",e:"🐱",art:"KATT",kind:"katt",rate:1.12,col:0xFFD98A,acc:0xFF6FAE,x:40,z:4}];
 const KP={hi:"HEJ! VAD VILL DU GÖRA?",friend:"VILL DU VARA MIN KOMPIS?",yay:"JA! NU ÄR VI KOMPISAR.",bye:"HEJ DÅ! VI SES SNART.",
   kullGot:"DU FICK MIG! EN GÅNG TILL.",kullWin:"VAD KUL! DU ÄR SNABB.",gommaGo:"NU KAN DU LETA!",gommaHint:"HÄR ÄR JAG! KAN DU HITTA MIG?",gommaWin:"DU HITTADE MIG! VILKEN ROLIG LEK.",
   promEnd:"TACK FÖR PROMENADEN! NU GÅR JAG HEM.",right:"JA! DU ÄR BRA PÅ ATT LÄSA.",readAsk:"KAN DU LÄSA ORDET?"};
@@ -1500,42 +1500,45 @@ function walkKompTick(dt,busy){
 }
 function kpHome(f){f.tx=f.hx;f.tz=f.hz;f.wait=1;f.lab.visible=true}
 /* Det första mötet: kompisen säger vad den heter och frågar om hon vill vara kompis. */
+/* Kompisarna har egna röster: samma inspelning, spelad ljusare och snabbare eller mörkare och långsammare. */
+function kTalk(f,t){if(S.talk!==false)say(t,f.K.rate)}
+function kBub(f,t){setBubble(t,f.K.rate,f.K.e)}
 function kpSheet(f){
   const K=f.K;if(!S.met)S.met=[];
-  if(!S.met.includes(K.id)){sheet(K.n,b=>{const p=document.createElement("div");p.className="qprompt pic";p.textContent=K.e;b.append(p);const t=kpIntro(K)+" "+KP.friend;shText(b,t);talk(t);
+  if(!S.met.includes(K.id)){sheet(K.n,b=>{const p=document.createElement("div");p.className="qprompt pic";p.textContent=K.e;b.append(p);const t=kpIntro(K)+" "+KP.friend;shText(b,t);kTalk(f,t);
     shBtn(b,"💖","JA!",()=>{S.met.push(K.id);save();burst(["💖","✨"],10);sndWin();kpMenu(f,KP.yay)},"gbtn")});return}
   kpMenu(f,KP.hi);
 }
 function kpMenu(f,line){
-  const K=f.K;sheet(K.n,b=>{const p=document.createElement("div");p.className="qprompt pic";p.textContent=K.e;b.append(p);shText(b,line);talk(line);
+  const K=f.K;sheet(K.n,b=>{const p=document.createElement("div");p.className="qprompt pic";p.textContent=K.e;b.append(p);shText(b,line);kTalk(f,line);
     shBtn(b,"💬","PRATA",()=>kpTalk(f),"gbtn");shBtn(b,"🎈","LEKA",()=>kpPlayAsk(f),"gbtn")});
 }
 function kpTalk(f){
   const K=f.K,i=(S.kpTalk||0)%KP_TALK.length,q=KP_TALK[i];S.kpTalk=(S.kpTalk||0)+1;save();
   if(q.read){kpRead(f);return}
-  sheet(K.n,b=>{const p=document.createElement("div");p.className="qprompt pic";p.textContent=K.e;b.append(p);const hint=shText(b,q.t);talk(q.t);
+  sheet(K.n,b=>{const p=document.createElement("div");p.className="qprompt pic";p.textContent=K.e;b.append(p);const hint=shText(b,q.t);kTalk(f,q.t);
     q.c.forEach(c=>{const bt=shBtn(b,c[0],c[1],()=>{
-      if(q.n&&!c[2]){bt.classList.add("wrong");sndNo();hint.textContent=pick(TRYS);talk(hint.textContent);return}
+      if(q.n&&!c[2]){bt.classList.add("wrong");sndNo();hint.textContent=pick(TRYS);kTalk(f,hint.textContent);return}
       if(q.n)sndPling();kpAfter(f,c[2])},"gbtn")})});
 }
 /* Läsa åt kompisen: ett ord och tre bilder. */
 function kpRead(f){
   const K=f.K,w=pick(WORDS),opts=shuffle([w].concat(shuffle(WORDS.filter(x=>x!==w)).slice(0,2)));
-  sheet(K.n,b=>{const hint=shText(b,KP.readAsk);talk(KP.readAsk);const pr=document.createElement("div");pr.className="qprompt";pr.textContent=w[0];b.append(pr);
-    const g=shGrid(b,3);opts.forEach(o=>{const bt=shBtn(g,"",o[1],()=>{if(o===w){sndPling();say(w[0]);setTimeout(()=>kpAfter(f,KP.right),900)}else{bt.classList.add("wrong");sndNo();hint.textContent=pick(TRYS);talk(hint.textContent)}},"emo")})});
+  sheet(K.n,b=>{const hint=shText(b,KP.readAsk);kTalk(f,KP.readAsk);const pr=document.createElement("div");pr.className="qprompt";pr.textContent=w[0];b.append(pr);
+    const g=shGrid(b,3);opts.forEach(o=>{const bt=shBtn(g,"",o[1],()=>{if(o===w){sndPling();kTalk(f,w[0]);setTimeout(()=>kpAfter(f,KP.right),900)}else{bt.classList.add("wrong");sndNo();hint.textContent=pick(TRYS);kTalk(f,hint.textContent)}},"emo")})});
 }
 function kpAfter(f,line){
-  const K=f.K;sheet(K.n,b=>{const p=document.createElement("div");p.className="qprompt pic";p.textContent=K.e;b.append(p);shText(b,line);talk(line);
-    shBtn(b,"💬","PRATA MER",()=>kpTalk(f),"gbtn");shBtn(b,"🎈","LEKA",()=>kpPlayAsk(f),"gbtn");shBtn(b,"👋","HEJ DÅ",()=>{sheetClose();setBubble(KP.bye)},"gbtn")});
+  const K=f.K;sheet(K.n,b=>{const p=document.createElement("div");p.className="qprompt pic";p.textContent=K.e;b.append(p);shText(b,line);kTalk(f,line);
+    shBtn(b,"💬","PRATA MER",()=>kpTalk(f),"gbtn");shBtn(b,"🎈","LEKA",()=>kpPlayAsk(f),"gbtn");shBtn(b,"👋","HEJ DÅ",()=>{sheetClose();kBub(f,KP.bye)},"gbtn")});
 }
 /* Kompisen föreslår en lek. Vill hon hellre något annat kan hon byta. */
 function kpPlayAsk(f){
   const K=f.K,games=["kull","gomma","prom"],g=games[(f.gameN||0)%3];
-  sheet(K.n,b=>{const p=document.createElement("div");p.className="qprompt pic";p.textContent=KP_ICO[g];b.append(p);shText(b,KP_ASK[g]);talk(KP_ASK[g]);
+  sheet(K.n,b=>{const p=document.createElement("div");p.className="qprompt pic";p.textContent=KP_ICO[g];b.append(p);shText(b,KP_ASK[g]);kTalk(f,KP_ASK[g]);
     shBtn(b,"✅","JA!",()=>kpStart(f,g),"gbtn");shBtn(b,"🔁","EN ANNAN LEK",()=>{f.gameN=(f.gameN||0)+1;kpPlayAsk(f)},"gbtn")});
 }
 function kpStart(f,g){
-  const w=W;sheetClose();f.gameN=(f.gameN||0)+1;if(w.kg)kpStop();setBubble(KP_PLAY[g]);
+  const w=W;sheetClose();f.gameN=(f.gameN||0)+1;if(w.kg)kpStop();kBub(f,KP_PLAY[g]);
   if(g==="prom"){f.follow=true;w.follow.push({g:f.g});w.kg={t:"prom",f,time:0};return}
   if(g==="kull"){w.kg={t:"kull",f,n:0,time:0,pause:2.5};return}
   /* Kurragömma: skärmen blir mörk och talen räknas upp till tio. Under tiden gömmer sig kompisen bakom ett träd. */
@@ -1549,7 +1552,7 @@ function kpGameTick(f,dt,busy){
   if(busy&&kg.t!=="gomma")return;
   if(w.room&&kg.t!=="prom"){kpStop();return}
   kg.time+=dt;
-  if(kg.t==="prom"){if(kg.time>80){kpStop();setBubble(KP.promEnd);kpWin(f,null)}return}
+  if(kg.t==="prom"){if(kg.time>80){kpStop();kBub(f,KP.promEnd);kpWin(f,null)}return}
   if(kg.t==="kull"){
     if(d>40){kpStop();return}
     if(kg.pause>0){kg.pause-=dt;f.ph+=dt*6;g.position.y=Math.abs(Math.sin(f.ph))*.4;g.rotation.y=Math.atan2(-dx,-dz);return}
@@ -1557,14 +1560,14 @@ function kpGameTick(f,dt,busy){
     const hd=Math.hypot(g.position.x-f.hx,g.position.z-f.hz);if(hd>16){const k=Math.min(2,(hd-16)/6);vx+=(f.hx-g.position.x)/hd*k;vz+=(f.hz-g.position.z)/hd*k}
     const vl=Math.hypot(vx,vz)||1,sp=d<10?Math.max(2.4,5.6-kg.time*.12):0;
     if(sp){g.position.x+=vx/vl*sp*dt;g.position.z+=vz/vl*sp*dt;f.ph+=dt*11;g.position.y=Math.abs(Math.sin(f.ph))*.35;g.rotation.y=Math.atan2(vx,vz)}else g.position.y=0;
-    if(d<2){kg.n++;kg.time=0;kg.pause=2;sndPling();fx(["⭐","💨"],4,1.4);if(kg.n>=3){kpStop();setBubble(KP.kullWin);kpWin(f)}else setBubble(KP.kullGot)}
+    if(d<2){kg.n++;kg.time=0;kg.pause=2;sndPling();fx(["⭐","💨"],4,1.4);if(kg.n>=3){kpStop();kBub(f,KP.kullWin);kpWin(f)}else kBub(f,KP.kullGot)}
     return}
   /* kurragömma */
-  if(kg.st==="count"){const c=Math.min(10,Math.floor(kg.time/.9)+1);if(c!==kg.c){kg.c=c;$("wBlinkN").textContent=c;say(String(c))}
-    if(kg.time>9.6){kg.st="seek";kg.time=0;$("wBlink").hidden=true;setBubble(KP.gommaGo)}return}
-  if(kg.time>15&&!kg.hint){kg.hint=1;f.lab.visible=true;setBubble(KP.gommaHint)}
+  if(kg.st==="count"){const c=Math.min(10,Math.floor(kg.time/.9)+1);if(c!==kg.c){kg.c=c;$("wBlinkN").textContent=c;kTalk(f,String(c))}
+    if(kg.time>9.6){kg.st="seek";kg.time=0;$("wBlink").hidden=true;kBub(f,KP.gommaGo)}return}
+  if(kg.time>15&&!kg.hint){kg.hint=1;f.lab.visible=true;kBub(f,KP.gommaHint)}
   if(kg.hint){f.ph+=dt*6;g.position.y=Math.abs(Math.sin(f.ph))*.6}
-  if(d<3.4){kpStop();g.rotation.y=Math.atan2(-dx,-dz);setBubble(KP.gommaWin);kpWin(f)}
+  if(d<3.4){kpStop();g.rotation.y=Math.atan2(-dx,-dz);kBub(f,KP.gommaWin);kpWin(f)}
 }
 /* En lek med en kompis ger stjärnor (några gånger per dag) och klarar ett kompisuppdrag. */
 function kpWin(f){
