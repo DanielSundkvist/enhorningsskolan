@@ -376,6 +376,34 @@ main.full{padding:0;max-width:none}
 .step{width:40px;height:40px;border-radius:12px;background:var(--sky);font-size:22px;font-weight:700}
 .plain{border-radius:12px;background:var(--sky);padding:10px 14px;font-weight:700;min-height:44px}
 select{font:inherit;padding:10px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--plum);width:100%;min-height:44px}
+/* Liggande telefon: rutorna blir en panel till höger så att enhörningen syns bredvid, och skolans spel får två spalter. */
+@media (orientation:landscape) and (max-height:560px){
+  main{max-width:none;padding:8px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left))}
+  .screen{gap:8px;overflow-y:auto}
+  #walk{overflow:hidden}
+  #sheet{left:auto;right:0;top:0;bottom:0;width:min(50%,440px);max-height:none;margin:0;border-radius:26px 0 0 26px;gap:8px;padding:10px max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) 14px}
+  #sheet .shHead .title{font-size:20px}
+  #shBody{gap:8px}
+  #shBody .gbtn{min-height:52px;font-size:18px;padding:6px 14px}
+  #shBody .gbtn .ico{font-size:30px}
+  #shBody .item{min-height:74px}
+  #shBody .choice{min-height:52px}
+  #sheet .qprompt.pic{font-size:44px}
+  #sheet .qprompt{font-size:34px}
+  #wBubble{top:calc(max(8px,env(safe-area-inset-top)) + 50px);left:max(12px,env(safe-area-inset-left));right:auto;margin:0;max-width:36%;font-size:17px;text-align:left}
+  #wJump,#wArrow{width:68px;height:68px}
+  #wAct{min-height:58px;bottom:max(12px,env(safe-area-inset-bottom))}
+  #wBlinkE{font-size:56px}#wBlinkN{font-size:90px}
+  #play:not([hidden]){display:grid;grid-template-columns:1.05fr 1fr;grid-template-rows:auto auto minmax(0,1fr);column-gap:16px;row-gap:8px;overflow:hidden}
+  #play .head,#pInstr{grid-column:1/3}
+  #pInstr{min-height:40px;font-size:17px}
+  #pMid{grid-column:1;grid-row:3;padding:8px;gap:6px}
+  #pOpts{grid-column:2;grid-row:3;align-content:center;overflow-y:auto;gap:10px;padding-bottom:6px}
+  #pOpts button{min-height:62px}
+  #pPrompt.word{font-size:clamp(30px,6vw,52px)}#pPrompt.word.long{font-size:clamp(24px,4.6vw,40px)}#pPrompt.sent{font-size:clamp(22px,4vw,32px)}#pPrompt.letter{font-size:88px}#pPrompt.calc{font-size:clamp(40px,8vw,64px)}
+  #pStage .pic{font-size:70px}#pStage svg{max-height:40vh}
+  #pMid .mini{transform:scale(.6);transform-origin:100% 100%}
+}
 </style>
 <section class="screen" id="grown" hidden>
   <div class="head"><button class="round" data-go="home" aria-label="Hem">🏠</button><p class="title">För vuxna</p></div>
@@ -1316,7 +1344,7 @@ function walkFrame(t){
   w.raf=requestAnimationFrame(walkFrame);
   const dt=w.last?Math.min(.05,(t-w.last)/1000):0;w.last=t;
   const cv=$("wCanvas"),cw=cv.clientWidth,ch=cv.clientHeight;
-  if(cw&&ch&&(cw!==w.cw||ch!==w.ch)){w.cw=cw;w.ch=ch;w.r.setSize(cw,ch,false);w.cam.aspect=cw/ch;w.cam.fov=cw<ch?60:50;w.cam.updateProjectionMatrix()}
+  if(cw&&ch&&(cw!==w.cw||ch!==w.ch)){w.cw=cw;w.ch=ch;w.r.setSize(cw,ch,false);w.cam.aspect=cw/ch;w.cam.fov=cw<ch?60:50;w.wide=cw>ch*1.15;w.vo=0;w.cam.clearViewOffset();w.cam.updateProjectionMatrix()}
   const busy=w.sleep||w.eat>0||w.careT>0||!$("sheet").hidden,sp=busy?0:Math.hypot(w.jx,w.jy),moving=sp>.08,run=sp>.86;
   if(moving){
     const v=(run?10.5:6.5)*Math.min(1,sp),cs=Math.cos(w.cy),sn=Math.sin(w.cy),mx=(-w.jx*cs-w.jy*sn)/sp,mz=(w.jx*sn-w.jy*cs)/sp;w.x+=mx*v*dt;w.z+=mz*v*dt;
@@ -1362,7 +1390,7 @@ function walkFrame(t){
   for(let i=w.fx.length-1;i>=0;i--){const f=w.fx[i];f.t+=dt;if(f.t<0){f.s.visible=false;continue}f.s.visible=true;f.s.position.x+=f.vx*dt;f.s.position.y+=f.vy*dt;f.s.material.opacity=Math.max(0,1-f.t/1.3);if(f.t>1.3){w.sc.remove(f.s);f.s.material.dispose();w.fx.splice(i,1)}}
   /* Träd som står mellan kameran och enhörningen göms, så att hon alltid ser den. */
   const bx=-Math.sin(w.cy),bz=-Math.cos(w.cy);
-  w.trees.forEach(tr=>{const rx=tr.position.x-w.x,rz=tr.position.z-w.z,tt=rx*bx+rz*bz;tr.visible=!(tt>1.2&&tt<16&&Math.abs(rx*bz-rz*bx)<3+tt*.25)});
+  w.trees.forEach(tr=>{const rx=tr.position.x-w.x,rz=tr.position.z-w.z,tt=rx*bx+rz*bz;tr.visible=!(tt>1.2&&tt<(w.padGame?22:16)&&Math.abs(rx*bz-rz*bx)<3+tt*.25)});
   PLACES.forEach(p=>{if(p.g){const rx=p.x-w.x,rz=p.z-w.z,tt=rx*bx+rz*bz;p.g.visible=!(tt>1&&tt<p.r+17&&Math.abs(rx*bz-rz*bx)<p.r+1.5)}});
   w.clouds.forEach((c,i)=>{c.position.x+=dt*(.4+i*.05);if(c.position.x>WORLD_R)c.position.x=-WORLD_R});
   /* De som följer med går efter enhörningen. */
@@ -1372,7 +1400,8 @@ function walkFrame(t){
   const b1=w.bunnies[1];if(b1&&!b1.kind)b1.hold=w.talk.visible&&Math.hypot(b1.g.position.x-w.x,b1.g.position.z-w.z)<7;
   walkAct();
   if(!busy&&S.mode!=="fri"){w.idle-=dt;if(w.idle<=0){w.idle=75;if($("wBubble").hidden)setBubble(S.task&&!w.ev?taskText():chatter())}}
-  const open=!$("sheet").hidden,k=Math.min(1,dt*6||1),back=14.5+(open?8:w.padGame?4.5:0),cx=w.x+bx*back,cz=w.z+bz*back,cy=9.2+(open?4:w.padGame?5.5:0);w.look=(w.look||17.5)+((open?14.2:17.5)-(w.look||17.5))*k;w.cam.position.x+=(cx-w.cam.position.x)*k;w.cam.position.z+=(cz-w.cam.position.z)*k;w.cam.position.y+=(cy-w.cam.position.y)*k;w.cam.lookAt(w.cam.position.x-bx*w.look,open?0:2,w.cam.position.z-bz*w.look);
+  const shOpen=!$("sheet").hidden,open=shOpen&&!w.wide,zs=w.wide?.8:1,k=Math.min(1,dt*6||1),back=(14.5+(open?8:w.padGame?4.5:0))*zs,cx=w.x+bx*back,cz=w.z+bz*back,cy=(9.2+(open?4:w.padGame?5.5:0))*zs,lk=(open?14.2:17.5)*zs;w.look=(w.look||lk)+(lk-(w.look||lk))*k;
+  if(w.wide){const vt=shOpen?w.cw*.23:0;if(Math.abs(vt-(w.vo||0))>.5){w.vo=(w.vo||0)+(vt-(w.vo||0))*k;if(w.vo<1){w.vo=0;w.cam.clearViewOffset()}else w.cam.setViewOffset(w.cw,w.ch,w.vo,0,w.cw,w.ch)}}w.cam.position.x+=(cx-w.cam.position.x)*k;w.cam.position.z+=(cz-w.cam.position.z)*k;w.cam.position.y+=(cy-w.cam.position.y)*k;w.cam.lookAt(w.cam.position.x-bx*w.look,open?0:2,w.cam.position.z-bz*w.look);
   w.r.render(w.sc,w.cam);
 }
 
