@@ -1227,7 +1227,7 @@ function walkBuild(){
     box(hw*2+.6,8,.6,wallC,0,4,-hd,rg);box(.6,8,hd*2,wallC,-hw,4,0,rg);box(.6,8,hd*2,wallC,hw,4,0,rg);
     const R={id,cx:400+i*140,cz:0,hw,hd,bg,g:rg,st:[],obs:[]};rooms[id]=R;return R};
   const station=(R,id,e,act,name,x,z,fn,r)=>{R.st.push({id,e,act,x,z,fn,r});const k=z>0?.6:1;const far=R.id==='skola';if(name)sprite(textTex(name),(far?3.5:4.2)*k,(far?.88:1.05)*k,x,far?(z>3?2.6:3.5):(z>0?3.4:4.9),z,R.g);sprite(emoTex(e),(far?1.5:1.2)*k,(far?1.5:1.2)*k,x,far?(z>3?1.7:2.4):(z>0?2.5:3.7),z,R.g)};
-  const door=R=>{box(2.6,.1,1.4,0xFF6FAE,0,.06,R.hd+1.6,R.g);station(R,"ut","🚪","GÅ UT","",0,R.hd+1.4,walkExitRoom,2.6)};
+  const door=R=>{box(2.6,.1,1.4,0xFF6FAE,0,.06,R.hd+1.6,R.g);station(R,"ut","🚪","GÅ UT","",0,R.hd+1.6,walkExitRoom,1.7)};
   /* Hemma: säng, garderob, spegel, badkar, matskål och leklåda. */
   let R=room("hem",0,11,7,0xF7DDB5,0xFFD3E8,0xFFE9F3);
   mesh(new T.CircleGeometry(3.4,28),flat(0xC9B6FF),0,.04,1,R.g).rotation.x=-Math.PI/2;[-6,6].forEach(x=>box(2.2,2,.2,0xBFE3FF,x,5,-6.7,R.g));
@@ -1348,7 +1348,7 @@ function walkFrame(t){
   const busy=w.sleep||w.eat>0||w.careT>0||!$("sheet").hidden,sp=busy?0:Math.hypot(w.jx,w.jy),moving=sp>.08,run=sp>.86;
   if(moving){
     const v=(run?10.5:6.5)*Math.min(1,sp),cs=Math.cos(w.cy),sn=Math.sin(w.cy),mx=(-w.jx*cs-w.jy*sn)/sp,mz=(w.jx*sn-w.jy*cs)/sp;w.x+=mx*v*dt;w.z+=mz*v*dt;
-    if(w.room){const R=w.room;w.x=Math.max(R.cx-R.hw+1.2,Math.min(R.cx+R.hw-1.2,w.x));w.z=Math.max(R.cz-R.hd+1.8,w.z);if(w.z>R.cz+R.hd+2.6){walkExitRoom();return}
+    if(w.room){const R=w.room;w.x=Math.max(R.cx-R.hw+1.2,Math.min(R.cx+R.hw-1.2,w.x));w.z=Math.max(R.cz-R.hd+1.8,Math.min(R.cz+R.hd+2.2,w.z));
       const ob=R.id==="skola"?Object.values(w.schoolSt).filter(o=>!o.st.off).map(o=>[o.st.x,-2.4,1.5]):R.obs;
       ob.forEach(o=>{const ex=w.x-(R.cx+o[0]),ez=w.z-(R.cz+o[1]),e=Math.hypot(ex,ez);if(e<o[2]&&e>0){w.x=R.cx+o[0]+ex/e*o[2];w.z=R.cz+o[1]+ez/e*o[2]}})}
     else{const d=Math.hypot(w.x,w.z);if(d>WORLD_R){w.x*=WORLD_R/d;w.z*=WORLD_R/d}
@@ -1755,7 +1755,7 @@ const ACT={hem:()=>walkEnterRoom("hem"),skola:()=>walkEnterRoom("skola"),kyrka:(
 /* ---------- Gå in i och ut ur husen ---------- */
 function walkFade(){const f=$("wFade");f.classList.remove("on");void f.offsetWidth;f.classList.add("on")}
 function walkEnterRoom(id){
-  const w=W,R=w.rooms[id];if(!R)return;if(id==="skola")walkSchoolSetup();walkFade();w.out={x:w.x,z:w.z};w.room=R;w.x=R.cx;w.z=R.cz+R.hd-1.5;w.dir=Math.PI;w.still=0;w.u.rotation.y=Math.PI;
+  const w=W,R=w.rooms[id];if(!R)return;if(id==="skola")walkSchoolSetup();walkFade();w.out={x:w.x,z:w.z};w.room=R;w.x=R.cx;w.z=R.cz+R.hd-3.6;w.dir=Math.PI;w.still=0;w.u.rotation.y=Math.PI;
   w.cy=Math.PI;w.cam.position.set(w.x,9.2,w.z+14.5);walkDress();tone(520,0,.1,"sine",.1);tone(660,.1,.14,"sine",.1);if(taskStation())setBubble(taskText().split(". ")[0].replace(/[.!]$/,"")+".");else if(S.mode!=="fri")setBubble(id==="kyrka"?pick(FAITH):ROOM_HI[id]);walkAct(true);
 }
 function walkExitRoom(){
