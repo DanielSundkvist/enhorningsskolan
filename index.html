@@ -376,6 +376,9 @@ main.full{padding:0;max-width:none}
 .step{width:40px;height:40px;border-radius:12px;background:var(--sky);font-size:22px;font-weight:700}
 .plain{border-radius:12px;background:var(--sky);padding:10px 14px;font-weight:700;min-height:44px}
 select{font:inherit;padding:10px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--plum);width:100%;min-height:44px}
+.feedBowl{min-height:66px;border:3px dashed var(--violet);border-radius:22px;background:var(--card);display:flex;align-items:center;gap:10px;padding:6px 14px;font-size:30px;line-height:1.1}
+.feedBowl b{font-family:var(--display);font-size:40px;min-width:1.2em;text-align:center;color:var(--violet)}
+.feedBowl span{flex:1;overflow-wrap:anywhere}
 /* Liggande telefon: rutorna blir en panel till höger så att enhörningen syns bredvid, och skolans spel får två spalter. */
 @media (orientation:landscape) and (max-height:560px){
   main{max-width:none;padding:8px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left))}
@@ -470,22 +473,22 @@ const WANT={las:"NU VILL JAG LÄRA MIG LÄSA MER.",rakna:"NU VILL JAG LÄRA MIG 
 const MAP_HOW="TRYCK PÅ EN PLATS. DÅ VISAR PILEN VÄGEN.",GIFT_HINT="TRE UPPDRAG KLARA! TRYCK PÅ PAKETET.",CHEST_OK="DU HITTADE EN SKATT!",TASK_GO="FÖLJ PILEN.",TASK_HOME="FÖLJ PILEN HEM.",MODE_ASK="VAD VILL DU GÖRA?",TASK_FREE="NU LEKER VI FRITT.",
   HOME_ASK={skal:"JAG ÄR HUNGRIG.",bad:"JAG VILL BADA.",spegel:"JAG VILL BLI BORSTAD.",lada:"JAG VILL LEKA MED BOLLEN.",sang:"JAG ÄR TRÖTT. JAG VILL SOVA."},HOME_LBL={skal:"MATA ENHÖRNINGEN",bad:"BADA",spegel:"BORSTA",lada:"LEKA MED BOLLEN",sang:"SOVA"},HOME_ICO={skal:"🍎",bad:"🧽",spegel:"🖌️",lada:"⚽",sang:"🌙"},CARE_ST={sponge:"bad",brush:"spegel",ball:"lada"},wantGame=g=>"NU VILL JAG ÖVA PÅ "+GAMES[g].name+".",TASK_HELP="EN VÄN BEHÖVER HJÄLP.",TASK_BUS="NÅGON HAR BUSAT.",TASK_PL=["slott","damm","bro","tradgard","marknad","vag","grotta","labyrint"],SUBS=["rakna","las","tanka"];
 const kpOf=id=>KOMPIS.find(k=>k.id===id)||KOMPIS[0],plOf=id=>PLACES.find(p=>p.id===id),taskGoTo=id=>"NU VILL JAG GÅ TILL "+plOf(id).n+".";
-function taskText(k){k=k||S.task;if(!k)return"";return k.t==="hem"?HOME_ASK[k.st]+" "+TASK_HOME:k.t==="skola"?(k.g?wantGame(k.g):WANT[k.sub])+" "+WANT_GO:k.t==="plats"?taskGoTo(k.id)+" "+TASK_GO:k.t==="hjalp"?TASK_HELP+" "+TASK_GO:k.t==="kompis"?kpTask(kpOf(k.id))+" "+TASK_GO:TASK_BUS+" "+EV.trail}
-function taskLabel(k){return k.t==="hem"?HOME_LBL[k.st]:k.t==="skola"?{las:"LÄSA I SKOLAN",rakna:"RÄKNA I SKOLAN",tanka:"TÄNKA I SKOLAN"}[k.sub]:k.t==="plats"?"GÅ TILL "+plOf(k.id).n:k.t==="hjalp"?"HJÄLP EN VÄN":k.t==="kompis"?"LEKA MED "+kpOf(k.id).n:"HITTA BUSFRÖET"}
-function taskIcon(k){return k.t==="hem"?HOME_ICO[k.st]:k.t==="skola"?{las:"📖",rakna:"🔢",tanka:"🧠"}[k.sub]:k.t==="plats"?plOf(k.id).e:k.t==="hjalp"?"💬":k.t==="kompis"?kpOf(k.id).e:"🐾"}
+function taskText(k){k=k||S.task;if(!k)return"";return k.t==="hem"?HOME_ASK[k.st]+" "+TASK_HOME:k.t==="skola"?(k.g?wantGame(k.g):WANT[k.sub])+" "+WANT_GO:k.t==="plats"?taskGoTo(k.id)+" "+TASK_GO:k.t==="hjalp"?TASK_HELP+" "+TASK_GO:k.t==="kompis"?kpTask(kpOf(k.id))+" "+TASK_GO:k.t==="mata"?kpTaskF(kpOf(k.id))+" "+TASK_GO:TASK_BUS+" "+EV.trail}
+function taskLabel(k){return k.t==="hem"?HOME_LBL[k.st]:k.t==="skola"?{las:"LÄSA I SKOLAN",rakna:"RÄKNA I SKOLAN",tanka:"TÄNKA I SKOLAN"}[k.sub]:k.t==="plats"?"GÅ TILL "+plOf(k.id).n:k.t==="hjalp"?"HJÄLP EN VÄN":k.t==="kompis"?"LEKA MED "+kpOf(k.id).n:k.t==="mata"?"MATA "+kpOf(k.id).n:"HITTA BUSFRÖET"}
+function taskIcon(k){return k.t==="hem"?HOME_ICO[k.st]:k.t==="skola"?{las:"📖",rakna:"🔢",tanka:"🧠"}[k.sub]:k.t==="plats"?plOf(k.id).e:k.t==="hjalp"?"💬":k.t==="kompis"?kpOf(k.id).e:k.t==="mata"?kpOf(k.id).food:"🐾"}
 function wishGame(sub){const pool=Object.keys(GAMES).filter(k=>GAMES[k].sub===sub).sort((a,b)=>((S.st[a]||{n:0}).n)-((S.st[b]||{n:0}).n));return pool[Math.floor(Math.random()*Math.min(2,pool.length))]}
 /* Vilka uppdrag som finns att välja just nu. */
 function taskOptions(){
   const D=dayState(),pl=D.pl||{},out=SUBS.map(sub=>({t:"skola",sub}));
   shuffle(TASK_PL.filter(id=>!pl[id])).forEach(id=>out.push({t:"plats",id}));
-  if((D.help||0)<2)out.push({t:"hjalp"});shuffle(KOMPIS.filter(K=>!(D.kp||{})[K.id])).slice(0,1).forEach(K=>out.push({t:"kompis",id:K.id}));if(S.foxDay!==today())out.push({t:"busfro"});
+  if((D.help||0)<2)out.push({t:"hjalp"});shuffle(KOMPIS.filter(K=>!(D.kp||{})[K.id])).slice(0,1).forEach(K=>out.push({t:"kompis",id:K.id}));shuffle(KOMPIS.filter(K=>(S.met||[]).includes(K.id)&&kpHungry(K))).slice(0,1).forEach(K=>out.push({t:"mata",id:K.id}));if(S.foxDay!==today())out.push({t:"busfro"});
   if(hunger()<5)out.push({t:"hem",st:"skal"});
   shuffle(["bad","spegel","lada"]).filter(x=>!(D.care||[]).includes({bad:"sponge",spegel:"brush",lada:"ball"}[x])).forEach(st=>out.push({t:"hem",st}));
   if(new Date().getHours()>=19&&!D.slept)out.push({t:"hem",st:"sang"});return out;
 }
 /* Nästa förslag: skolan varvas med platser, vänner och busfröet, så att det blir både lärande och lek. */
 function nextTask(){
-  const kinds=["skola","plats","skola","kompis","hem","skola","hjalp","skola","plats","kompis","busfro"],o=taskOptions();
+  const kinds=["mata","skola","plats","kompis","mata","hem","skola","hjalp","mata","skola","plats","kompis","busfro"],o=taskOptions();
   /* Är enhörningen riktigt hungrig går maten först. */
   if(hunger()<=1){const f=o.find(x=>x.t==="hem"&&x.st==="skal");if(f)return f}
   for(let i=0;i<kinds.length;i++){const kind=kinds[(S.taskN||0)%kinds.length];S.taskN=(S.taskN||0)+1;let c=o.filter(x=>x.t===kind);
@@ -526,7 +529,7 @@ function taskFree(){sheetClose();S.mode="fri";setTask(null);setBubble(TASK_FREE)
 function sheetTaskPick(){
   const o=taskOptions(),cur=S.task,same=x=>cur&&x.t===cur.t&&x.sub===cur.sub&&x.id===cur.id,list=[];
   const add=x=>{if(x&&!same(x)&&list.length<4)list.push(x)};
-  add(shuffle(o.filter(x=>x.t==="skola"))[0]);add(o.find(x=>x.t==="plats"));add(o.find(x=>x.t==="hem"));add(o.find(x=>x.t==="kompis")||o.find(x=>x.t==="hjalp")||o.find(x=>x.t==="busfro"));
+  add(shuffle(o.filter(x=>x.t==="skola"))[0]);add(o.find(x=>x.t==="mata")||o.find(x=>x.t==="plats"));add(o.find(x=>x.t==="hem"));add(o.find(x=>x.t==="kompis")||o.find(x=>x.t==="hjalp")||o.find(x=>x.t==="busfro"));
   sheet("VÄLJ UPPDRAG",b=>{list.forEach(x=>shBtn(b,taskIcon(x),taskLabel(x),()=>{sheetClose();S.mode="upp";setTask(x)},"gbtn"))});
 }
 const growLine=l=>"JAG VÄXER! NIVÅ "+l+"!";
@@ -559,7 +562,7 @@ const SAGOR=[
 ];
 const LANDS=[["ÄNGEN","🌷","#BFEBC8"],["REGNBÅGEN","🌈","#CFE4FF","regnb"],["SLOTTET","🏰","#FFD3E8","slott"],["MOLNEN","☁️","#E6F0FF"],["STJÄRNORNA","🌟","#D9C6FF","natt"]],PER=6,MAPLEN=LANDS.length*PER;
 const NAMES=["STJÄRNA","LUNA","GLITTER","ROSA","BUBBLAN","MOLLY"];
-const ROUND=8,H3=3*3600*1000,KEY="enhorning-v1";
+const ROUND=8,H3=3600*1000,KEY="enhorning-v1";
 /* Höjs RESET_GEN börjar spelet om från början en gång på varje enhet (ljud- och röstinställningar behålls). */
 const RESET_GEN=1;
 
@@ -663,6 +666,7 @@ function allSpeech(){
   for(let l=2;l<=40;l++)add(grewLine(l));
   [MISSION,GIFT,TOMORROW,CARE_ASK,HOW_BRUSH,HOW_WASH,BRUSH_DONE,WASH_DONE,BALL_MORE,BALL_DONE,DRAGFOOD,TOO_MANY,TOO_FEW,TRY,RAMSA_START,NIGHT,MORNING,FETCH,"VAD SKÖNT!","PLASK!","FLER STJÄRNOR I MORGON.",WALK_HOW,WANT_GO,WANT_THANKS,EV.trail,EV.scared,EV.pray,EV.better,EV.owl,EV.owlSay,EV.ran,EV.again,EV.yes,EV.jesus,EV.back,EV.sorry,EV.forgive,EV.end,EV.end2,EV.adult,CHEST_EMPTY,CHEST_OK,GIFT_HINT,MAP_HOW,THRONE,CANDLE,TASK_GO,TASK_HOME,MODE_ASK,TASK_FREE,TASK_HELP,TASK_BUS].concat(TASK_PL.map(taskGoTo),Object.values(HOME_ASK),Object.keys(GAMES).map(wantGame),Object.values(WANT),Object.values(PL),Object.values(ROOM_HI),HELP.map(h=>h.t),HELP.flatMap(h=>h.c.map(c=>c[1])),VILLAINS.map(v=>EV.alarm(v)),VILLAINS.map(v=>EV.found(v)),VILLAINS.map(v=>v.why),WISE,TRYS,FAITH,PRAYERS.map(x=>x.s),PRAY_FOR.map(prayFor)).forEach(add);
   SAGOR.forEach(g=>g.s.forEach(sc=>{add(sc[1]);add(sc[2][2]);add(sc[3][2])}));
+  Object.values(KF).forEach(add);MAT.forEach(m=>add(m[0]));KOMPIS.concat([DUCKF.K]).forEach(K=>{for(let n=2;n<=7;n++)add(kpWant(K,n));add(KF.again+" "+kpWant(K,2))});KOMPIS.forEach(K=>add(kpTaskF(K)));
   Object.values(KP).forEach(add);Object.values(KP_PLAY).forEach(add);Object.values(KP_ASK).forEach(add);KOMPIS.forEach(K=>{add(kpIntro(K));add(kpTask(K))});
   KP_TALK.forEach(q=>{if(q.t)add(q.t);(q.c||[]).forEach(c=>{if(c[2])add(c[2])})});
   return[...out];
@@ -1022,14 +1026,20 @@ const EV={alarm:v=>"HJÄLP! NÅGON HAR TAGIT "+v.what+"!",trail:"FÖLJ SPÅREN!"
   back:"NU GÅR VI TILL KANINEN.",sorry:"FÖRLÅT, KANIN. HÄR ÄR DINA SAKER. OCH EN PRESENT.",forgive:"JAG FÖRLÅTER DIG. VILL DU LEKA?",end:"GUD FÖRLÅTER. VI KAN OCKSÅ FÖRLÅTA.",end2:"MAN KAN FÖRLÅTA MÅNGA GÅNGER.",adult:"HJÄLPER DET INTE? SÄG TILL EN VUXEN."};
 /* Kompisarna i världen. Man går fram till en kompis och trycker på knappen. Då kan man prata eller leka. */
 const KOMPIS=[
-  {id:"nova",n:"NOVA",e:"🐰",art:"KANIN",kind:"kanin",rate:1.24,col:0xFFD1E8,acc:0x9B6BFF,x:-6,z:22},
-  {id:"toffe",n:"TOFFE",e:"🐶",art:"HUNDVALP",kind:"valp",rate:.84,col:0xE8B27A,acc:0x5AB4FF,x:13,z:-6},
-  {id:"mira",n:"MIRA",e:"🐱",art:"KATT",kind:"katt",rate:1.12,col:0xFFD98A,acc:0xFF6FAE,x:40,z:4}];
+  {id:"nova",n:"NOVA",e:"🐰",art:"KANIN",kind:"kanin",rate:1.24,food:"🥕",foods:"MORÖTTER",hung:12,col:0xFFD1E8,acc:0x9B6BFF,x:-6,z:22},
+  {id:"toffe",n:"TOFFE",e:"🐶",art:"HUNDVALP",kind:"valp",rate:.84,food:"🌭",foods:"KORVAR",hung:17,col:0xE8B27A,acc:0x5AB4FF,x:13,z:-6},
+  {id:"mira",n:"MIRA",e:"🐱",art:"KATT",kind:"katt",rate:1.12,food:"🐟",foods:"FISKAR",hung:23,col:0xFFD98A,acc:0xFF6FAE,x:40,z:4}];
 const KP={hi:"HEJ! VAD VILL DU GÖRA?",friend:"VILL DU VARA MIN KOMPIS?",yay:"JA! NU ÄR VI KOMPISAR.",bye:"HEJ DÅ! VI SES SNART.",
   kullGot:"DU FICK MIG! EN GÅNG TILL.",kullWin:"VAD KUL! DU ÄR SNABB.",gommaGo:"NU KAN DU LETA!",gommaHint:"HÄR ÄR JAG! KAN DU HITTA MIG?",gommaWin:"DU HITTADE MIG! VILKEN ROLIG LEK.",
   promEnd:"TACK FÖR PROMENADEN! NU GÅR JAG HEM.",right:"JA! DU ÄR BRA PÅ ATT LÄSA.",readAsk:"KAN DU LÄSA ORDET?"};
 const KP_PLAY={kull:"VI LEKER KULL! FÅNGA MIG TRE GÅNGER.",gomma:"VI LEKER KURRAGÖMMA! BLUNDA OCH RÄKNA TILL TIO.",prom:"VI GÅR EN PROMENAD! JAG FÖLJER MED DIG."},
   KP_ASK={kull:"VILL DU LEKA KULL?",gomma:"VILL DU LEKA KURRAGÖMMA?",prom:"VILL DU GÅ EN PROMENAD MED MIG?"},KP_ICO={kull:"🏃",gomma:"🙈",prom:"🌼"},KP_LBL={kull:"KULL",gomma:"KURRAGÖMMA",prom:"PROMENAD"};
+/* Mata: kompisarna och ankorna blir hungriga igen efter en stund. Maten räknas upp i skålen, eller så läser hon vad de vill ha. */
+const DUCKF={K:{id:"ankor",n:"ANKORNA",e:"🦆",rate:1.3,food:"🍞",foods:"BRÖDBITAR",hung:15,we:1}};
+const MAT=[["MOROT","🥕"],["ÄPPLE","🍎"],["OST","🧀"],["FISK","🐟"],["BANAN","🍌"],["KAKA","🍪"],["ÄGG","🥚"],["PÄRON","🍐"],["MAJS","🌽"],["BRÖD","🍞"],["KORV","🌭"]];
+const KF={hungry:"JAG ÄR HUNGRIG. VILL DU GE MIG MAT?",put:"LÄGG MATEN I SKÅLEN.",again:"NÄSTAN. RÄKNA EN GÅNG TILL.",mums:"MUMS! TACK FÖR MATEN.",read:"I DAG VILL JAG HA NÅGOT ANNAT. KAN DU LÄSA VAD?",ducks:"KVACK! VI ÄR HUNGRIGA."};
+const kpWant=(K,n)=>(K.we?"VI":"JAG")+" VILL HA "+n+" "+K.foods+".",kpTaskF=K=>K.n+" ÄR HUNGRIG.";
+function kpHungry(K){return Date.now()-((S.ate||{})[K.id]||0)>K.hung*60000}
 const kpIntro=K=>"HEJ! JAG HETER "+K.n+". JAG ÄR EN "+K.art+".",kpTask=K=>"NU VILL JAG LEKA MED "+K.n+".";
 /* Samtal: kompisen säger något, hon väljer ett svar med en bild, och kompisen svarar. */
 const KP_TALK=[
@@ -1053,6 +1063,7 @@ async function walkEnter(){
     await loadThree();try{await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))])}catch(e){}
     if(!W)W=walkBuild();$("wLoad").hidden=true;walkDress();W.last=0;if(!W.raf&&cur==="walk")W.raf=requestAnimationFrame(walkFrame);
     if(!W.greet){W.greet=true;walkFriends();if(S.total<5&&!S.mode){S.mode='upp';setBubble(WALK_HOW)}else setTimeout(()=>{if(cur==='walk'&&$('sheet').hidden)sheetMode()},900);
+      {const P=PLACES.find(p=>p.id==="damm");W.duckFood=W.sprite(emoTex("🍞"),1.8,1.8,P.x+7.5,3.4,P.z);W.spots.push({id:"ankor",e:"🍞",act:"MATA ANKORNA",r:4,on:()=>kpHungry(DUCKF.K)&&!W.padGame,pos:()=>[P.x+12.6,P.z],fn:()=>kpFeed(DUCKF)})}
       W.spots.push({id:"help",e:"💬",act:"PRATA",r:4.2,on:()=>W.talk.visible,pos:()=>[W.bunnies[1].g.position.x,W.bunnies[1].g.position.z],fn:doHelp},
         {id:"chest",e:"🎁",act:"ÖPPNA",r:2.8,on:()=>W.chest.visible,pos:()=>W.goal,fn:()=>placeDone("labyrint",0,0,PL.maze)})}
     if(S.task&&S.task.t==="busfro"&&!W.ev)walkEvStart();
@@ -1180,7 +1191,7 @@ function walkBuild(){
       const tl=mesh(new T.CylinderGeometry(.06,.09,.55,8),c,0,1.0,-.68,cg);tl.rotation.x=-.7;const sc2=mesh(new T.TorusGeometry(.36,.09,8,20),K.acc,0,1.08,.25,cg);sc2.rotation.x=Math.PI/2}
     else{[-1,1].forEach(k=>{const e=mesh(new T.ConeGeometry(.16,.36,8),c,k*.25,1.86,.32,cg);e.rotation.z=-k*.2;mesh(new T.ConeGeometry(.08,.2,6),0xFFB7D5,k*.25,1.84,.4,cg).rotation.z=-k*.2});
       [[0,.8,-.62],[0,1.05,-.82],[0,1.35,-.9],[0,1.6,-.84]].forEach(([x,y,z])=>mesh(sph(.1,8),c,x,y,z,cg));const col=mesh(new T.TorusGeometry(.34,.06,8,20),K.acc,0,1.08,.25,cg);col.rotation.x=Math.PI/2;mesh(sph(.08,8),0xFFD25E,0,.98,.6,cg)}
-    cg.scale.set(1.3,1.3,1.3);const lab=sprite(textTex(K.n),3.4,.85,0,3.75,0,g);g.position.set(K.x,0,K.z);sc.add(g);return{K,g,cg,lab,hx:K.x,hz:K.z,tx:K.x,tz:K.z,wait:Math.random()*3,ph:0}};
+    cg.scale.set(1.3,1.3,1.3);const lab=sprite(textTex(K.n),3.4,.85,0,3.75,0,g),want=sprite(emoTex(K.food),1.5,1.5,0,5.1,0,g);want.visible=false;g.position.set(K.x,0,K.z);sc.add(g);return{K,g,cg,lab,want,hx:K.x,hz:K.z,tx:K.x,tz:K.z,wait:Math.random()*3,ph:0}};
   const komp=KOMPIS.map(kompModel);
   const item=sprite(emoTex("🥕"),1.5,1.5,0,1,0);item.visible=false;
   const bang=sprite(emoTex("❗"),1.6,1.6,0,2.6,0,bunnies[0].g);bang.visible=false;
@@ -1511,7 +1522,7 @@ function walkArrow(){
     else if(k.t==="skola"){const p=PLACES[1];t={x:p.x,z:p.z+p.r,e:"🏫"}}
     else if(k.t==="plats"){const p=plOf(k.id);t=k.id==="labyrint"&&(Math.hypot(w.x-p.x,w.z-(p.z+p.k))<8||(Math.abs(w.x-p.x)<13&&Math.abs(w.z-p.z)<13))?{x:w.goal[0],z:w.goal[1],e:"🎁"}:{x:p.x,z:p.z+(p.k||p.r),e:p.e}}
     else if(k.t==="hjalp"){const b=w.bunnies[1].g;t={x:b.position.x,z:b.position.z,e:"💬"}}
-    else if(k.t==="kompis"){const f=w.komp.find(x=>x.K.id===k.id);if(f)t={x:f.g.position.x,z:f.g.position.z,e:f.K.e}}}
+    else if(k.t==="kompis"||k.t==="mata"){const f=w.komp.find(x=>x.K.id===k.id);if(f)t={x:f.g.position.x,z:f.g.position.z,e:f.K.e}}}
   const a=$("wArrow");if(w.room){const ts=taskStation();t=ts?{x:w.room.cx+ts.x,z:w.room.cz+ts.z,e:ts.e}:null}
   if(!t||Math.hypot(t.x-w.x,t.z-w.z)<(w.room?3:5)){if(!a.hidden)a.hidden=true;return}
   if(a.hidden)a.hidden=false;if(w.arrE!==t.e){w.arrE=t.e;$("wArrowE").textContent=t.e}
@@ -1522,7 +1533,8 @@ function walkArrow(){
    De går runt nära sitt hem. Står enhörningen nära vänder de sig mot den och skuttar lite. */
 function walkKompTick(dt,busy){
   const w=W,kg=w.kg;
-  w.komp.forEach(f=>{const g=f.g,dxu=w.x-g.position.x,dzu=w.z-g.position.z,du=Math.hypot(dxu,dzu);
+  if(w.duckFood)w.duckFood.visible=kpHungry(DUCKF.K);
+  w.komp.forEach(f=>{const g=f.g,dxu=w.x-g.position.x,dzu=w.z-g.position.z,du=Math.hypot(dxu,dzu);f.want.visible=!kg&&kpHungry(f.K);f.want.position.y=5.1+Math.sin(w.last/300)*.15;
     if(kg&&kg.f===f){kpGameTick(f,dt,busy);return}
     if(f.follow)return;
     if(du<6&&!w.room){f.ph+=dt*5;g.position.y=Math.abs(Math.sin(f.ph))*.25;g.rotation.y=Math.atan2(dxu,dzu);return}
@@ -1539,11 +1551,32 @@ function kpSheet(f){
   const K=f.K;if(!S.met)S.met=[];
   if(!S.met.includes(K.id)){sheet(K.n,b=>{const p=document.createElement("div");p.className="qprompt pic";p.textContent=K.e;b.append(p);const t=kpIntro(K)+" "+KP.friend;shText(b,t);kTalk(f,t);
     shBtn(b,"💖","JA!",()=>{S.met.push(K.id);save();burst(["💖","✨"],10);sndWin();kpMenu(f,KP.yay)},"gbtn")});return}
-  kpMenu(f,KP.hi);
+  kpMenu(f,kpHungry(K)?KF.hungry:KP.hi);
 }
 function kpMenu(f,line){
   const K=f.K;sheet(K.n,b=>{const p=document.createElement("div");p.className="qprompt pic";p.textContent=K.e;b.append(p);shText(b,line);kTalk(f,line);
-    shBtn(b,"💬","PRATA",()=>kpTalk(f),"gbtn");shBtn(b,"🎈","LEKA",()=>kpPlayAsk(f),"gbtn")});
+    if(kpHungry(K))shBtn(b,K.food,"MATA",()=>kpFeed(f),"gbtn");shBtn(b,"💬","PRATA",()=>kpTalk(f),"gbtn");shBtn(b,"🎈","LEKA",()=>kpPlayAsk(f),"gbtn")});
+}
+/* Räkna maten: hon trycker på en bit i taget så att den hamnar i skålen, och varje bit räknas högt. */
+function kpFeed(f){
+  const K=f.K;S.feedN=(S.feedN||0)+1;if(S.feedN%3===0){kpFeedRead(f);return}
+  const n=2+Math.floor(Math.random()*(level().l>=3?6:4));let c=0;
+  sheet(K.n,b=>{const t=kpWant(K,n)+" "+KF.put,hint=shText(b,t);kTalk(f,t);
+    const bowl=document.createElement("div");bowl.className="feedBowl";const num=document.createElement("b");num.textContent="0";const row=document.createElement("span");row.textContent="🥣";bowl.append(num,row);b.append(bowl);
+    const g=shGrid(b,4),bts=[];for(let i=0;i<8;i++){const bt=shBtn(g,"",K.food,()=>{if(bt.style.visibility)return;bt.style.visibility="hidden";c++;num.textContent=c;row.textContent+=K.food;tone(500+c*40,0,.08,"sine",.1);kTalk(f,String(c))},"emo");bts.push(bt)}
+    shBtn(b,"✅","KLAR",()=>{if(c===n){kpFed(f);return}sndNo();c=0;num.textContent="0";row.textContent="🥣";bts.forEach(x=>x.style.visibility="");hint.textContent=KF.again+" "+kpWant(K,n);kTalk(f,hint.textContent)},"gbtn")});
+}
+/* Läsa maten: ett ord och tre bilder. */
+function kpFeedRead(f){
+  const K=f.K,w=pick(MAT),opts=shuffle([w].concat(shuffle(MAT.filter(x=>x!==w)).slice(0,2)));
+  sheet(K.n,b=>{const hint=shText(b,KF.read);kTalk(f,KF.read);const pr=document.createElement("div");pr.className="qprompt";pr.textContent=w[0];b.append(pr);
+    const g=shGrid(b,3);opts.forEach(o=>{const bt=shBtn(g,"",o[1],()=>{if(o===w){kTalk(f,w[0]);setTimeout(()=>kpFed(f),800)}else{bt.classList.add("wrong");sndNo();hint.textContent=pick(TRYS);kTalk(f,hint.textContent)}},"emo")})});
+}
+function kpFed(f){
+  const K=f.K,D=dayState();if(!S.ate)S.ate={};S.ate[K.id]=Date.now();D.fedN=(D.fedN||0)+1;let stars=D.fedN<=10?1:0;
+  if(S.task&&S.task.t==="mata"&&S.task.id===K.id)stars+=taskDone();
+  S.stars+=stars;S.total+=stars;addXp(1);save();paintHome();sndPling();fx([K.food,"💖","⭐"],9,3);
+  if(f.g){f.ph=0;kpAfter(f,KF.mums)}else{sheetClose();kBub(f,KF.mums)}
 }
 function kpTalk(f){
   const K=f.K,i=(S.kpTalk||0)%KP_TALK.length,q=KP_TALK[i];S.kpTalk=(S.kpTalk||0)+1;save();
@@ -1605,7 +1638,7 @@ function kpGameTick(f,dt,busy){
 function kpWin(f){
   const D=dayState();if(!D.kp)D.kp={};D.kp[f.K.id]=1;D.kpN=(D.kpN||0)+1;let stars=D.kpN<=6?2:0;
   if(S.task&&S.task.t==="kompis"&&S.task.id===f.K.id)stars+=taskDone();
-  S.stars+=stars;S.total+=stars;save();paintHome();fx(["⭐","💖","✨"],10,4);sndWin();
+  S.fed=Math.max(0,hunger()-1);S.fedAt=Date.now();S.stars+=stars;S.total+=stars;save();paintHome();fx(["⭐","💖","✨"],10,4);sndWin();
 }
 
 /* ---------- Utmaningarna på platserna ---------- */
