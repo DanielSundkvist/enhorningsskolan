@@ -660,7 +660,7 @@ function loadClips(){
   }catch(e){}
 }
 /* Alla fasta texter som spelet kan läsa upp. Används när röstklippen skapas. */
-const LABELS=["JA","NEJ","JA!","TIO","ETT","ÅNGRA","KLAR","VIDARE","PROVA IGEN","LYSSNA","AMEN.","AMEN. GOD NATT.","BARA SOVA","BE EN BÖN","HÄMTA EN VUXEN","LEKA","PRATA","PRATA MER","MATA","HEJ DÅ","FRI VÄRLD","GÖRA UPPDRAG","ETT ANNAT UPPDRAG","EN ANNAN LEK","SKÄLL","FRÅGA VARFÖR","GÅ VIDARE",
+const LABELS=["BÖRJA OM","LEDTRÅD","JA","NEJ","JA!","TIO","ETT","ÅNGRA","KLAR","VIDARE","PROVA IGEN","LYSSNA","AMEN.","AMEN. GOD NATT.","BARA SOVA","BE EN BÖN","HÄMTA EN VUXEN","LEKA","PRATA","PRATA MER","MATA","HEJ DÅ","FRI VÄRLD","GÖRA UPPDRAG","ETT ANNAT UPPDRAG","EN ANNAN LEK","SKÄLL","FRÅGA VARFÖR","GÅ VIDARE",
   "LÄSA I SKOLAN","RÄKNA I SKOLAN","TÄNKA I SKOLAN","HJÄLP EN VÄN","HITTA BUSFRÖET","BADA","BORSTA","GÅ UT","KLÄ","LEK MED BOLLEN","SITT PÅ TRONEN","SOVA","SPELA","TÄND ETT LJUS","ÖPPNA KISTAN","GÅ IN","HANDLA","HJÄLP TILL","HOPPA PÅ TALEN","HOPPA","LAGA BRON","MATA ANKORNA","VAKNA","VÄG","ÖPPNA PORTEN","ÖPPNA"];
 function allSpeech(){
   const out=new Set(),add=t=>segs(t).forEach(x=>out.add(x));
@@ -674,7 +674,7 @@ function allSpeech(){
   LABELS.forEach(add);PLACES.forEach(p=>{add(p.n);if(p.act)add(p.act);add("GÅ TILL "+p.n)});KOMPIS.forEach(K=>{add(K.n);add("LEKA MED "+K.n);add("MATA "+K.n)});Object.values(HOME_LBL).forEach(add);Object.values(KP_LBL).forEach(add);
   KP_TALK.forEach(q=>(q.c||[]).forEach(c=>add(c[1])));VILLAINS.forEach(v=>v.kind.forEach(add));HELP.forEach(h=>h.c.forEach(c=>add(c[0])));PRAY_FOR.forEach(add);PRAYERS.forEach(p=>add(p.t));SAGOR.forEach(g=>g.s.forEach(sc=>{add(sc[2][0]);add(sc[3][0])}));
   Object.values(KF).forEach(add);MAT.forEach(m=>add(m[0]));KOMPIS.concat([DUCKF.K]).forEach(K=>{for(let n=2;n<=7;n++)add(kpWant(K,n));add(KF.again+" "+kpWant(K,2))});KOMPIS.forEach(K=>add(kpTaskF(K)));
-  Object.values(KP).forEach(add);Object.values(KP_PLAY).forEach(add);Object.values(KP_ASK).forEach(add);KOMPIS.forEach(K=>{add(kpIntro(K));add(kpTask(K))});
+  Object.values(KP).forEach(add);Object.values(KG).forEach(add);Object.values(KP_PLAY).forEach(add);Object.values(KP_ASK).forEach(add);KOMPIS.forEach(K=>{add(kpIntro(K));add(kpTask(K))});
   KP_TALK.forEach(q=>{if(q.t)add(q.t);(q.c||[]).forEach(c=>{if(c[2])add(c[2])})});
   return[...out];
 }
@@ -1041,8 +1041,13 @@ const KOMPIS=[
 const KP={hi:"HEJ! VAD VILL DU GÖRA?",friend:"VILL DU VARA MIN KOMPIS?",yay:"JA! NU ÄR VI KOMPISAR.",bye:"HEJ DÅ! VI SES SNART.",
   kullGot:"DU FICK MIG! EN GÅNG TILL.",kullWin:"VAD KUL! DU ÄR SNABB.",gommaGo:"NU KAN DU LETA!",gommaHint:"HÄR ÄR JAG! KAN DU HITTA MIG?",gommaWin:"DU HITTADE MIG! VILKEN ROLIG LEK.",
   promEnd:"TACK FÖR PROMENADEN! NU GÅR JAG HEM.",right:"JA! DU ÄR BRA PÅ ATT LÄSA.",readAsk:"KAN DU LÄSA ORDET?"};
-const KP_PLAY={kull:"VI LEKER KULL! FÅNGA MIG TRE GÅNGER.",gomma:"VI LEKER KURRAGÖMMA! BLUNDA OCH RÄKNA TILL TIO.",prom:"VI GÅR EN PROMENAD! JAG FÖLJER MED DIG."},
-  KP_ASK={kull:"VILL DU LEKA KULL?",gomma:"VILL DU LEKA KURRAGÖMMA?",prom:"VILL DU GÅ EN PROMENAD MED MIG?"},KP_ICO={kull:"🏃",gomma:"🙈",prom:"🌼"},KP_LBL={kull:"KULL",gomma:"KURRAGÖMMA",prom:"PROMENAD"};
+const KG={h2Come:"NU KOMMER JAG!",h2No:"INTE HÄR.",h2Found:"DÄR ÄR DU! DU GÖMDE DIG BRA.",h2Seen:"JAG SER DIG! PROVA ATT GÖMMA DIG BAKOM ETT TRÄD.",
+  skClue:"LÄS LEDTRÅDEN. GÅ DIT.",skFound:"DU HITTADE DEN! HÄR ÄR NÄSTA LEDTRÅD.",skWin:"TACK! NU HAR JAG ALLA MINA SAKER.",
+  smBack:"NU HAR DU ALLA! KOM TILLBAKA TILL MIG.",smWin:"ALLA ÄR HEMMA IGEN! TACK FÖR HJÄLPEN.",
+  kaPlates:"I DAG HAR JAG KALAS! DUKA EN TALLRIK TILL VARJE GÄST.",kaAgain:"NÄSTAN. RÄKNA GÄSTERNA EN GÅNG TILL.",kaCake:"DELA TÅRTAN SÅ ATT ALLA FÅR LIKA MÅNGA BITAR.",kaTap:"TRYCK PÅ EN GÄST FÖR ATT GE EN BIT.",kaUneven:"NÅGON FICK FLER BITAR. PROVA IGEN.",kaWin:"HURRA! VILKET FINT KALAS. TACK!"};
+const KG_PL=["hem","skola","kyrka","damm","bro","tradgard","marknad","vag"],KG_ITEMS=["🧦","🎀","🔑","🧢","🪀","🧸"],KG_GAMES=["gomma","skatt","gomma2","samla","kull","kalas","prom"];
+const KP_PLAY={gomma2:"NU RÄKNAR JAG TILL TIO! GÖM DIG BAKOM ETT TRÄD.",skatt:"JAG HAR TAPPAT TRE SAKER! KAN DU HJÄLPA MIG ATT LETA?",samla:"KYCKLINGARNA HAR SPRUNGIT BORT! GÅ FRAM TILL DEM SÅ FÖLJER DE MED.",kull:"VI LEKER KULL! FÅNGA MIG TRE GÅNGER.",gomma:"VI LEKER KURRAGÖMMA! BLUNDA OCH RÄKNA TILL TIO.",prom:"VI GÅR EN PROMENAD! JAG FÖLJER MED DIG."},
+  KP_ASK={gomma2:"VILL DU GÖMMA DIG? DÅ LETAR JAG.",skatt:"VILL DU LEKA SKATTJAKT?",samla:"KAN DU HJÄLPA MIG MED KYCKLINGARNA?",kalas:"VILL DU KOMMA PÅ MITT KALAS?",kull:"VILL DU LEKA KULL?",gomma:"VILL DU LEKA KURRAGÖMMA?",prom:"VILL DU GÅ EN PROMENAD MED MIG?"},KP_ICO={gomma2:"🌳",skatt:"📜",samla:"🐥",kalas:"🎂",kull:"🏃",gomma:"🙈",prom:"🌼"},KP_LBL={gomma2:"GÖMMA SIG",skatt:"SKATTJAKT",samla:"KYCKLINGARNA",kalas:"KALAS",kull:"KULL",gomma:"KURRAGÖMMA",prom:"PROMENAD"};
 /* Mata: kompisarna och ankorna blir hungriga igen efter en stund. Maten räknas upp i skålen, eller så läser hon vad de vill ha. */
 const DUCKF={K:{id:"ankor",n:"ANKORNA",e:"🦆",rate:1.3,food:"🍞",foods:"BRÖDBITAR",hung:15,we:1}};
 const MAT=[["MOROT","🥕"],["ÄPPLE","🍎"],["OST","🧀"],["FISK","🐟"],["BANAN","🍌"],["KAKA","🍪"],["ÄGG","🥚"],["PÄRON","🍐"],["MAJS","🌽"],["BRÖD","🍞"],["KORV","🌭"]];
@@ -1527,6 +1532,8 @@ function walkArrow(){
   const w=W,ev=w.ev;let t=null;
   if(w.dest&&!w.room){if(Math.hypot(w.dest.x-w.x,w.dest.z-w.z)<6)w.dest=null;else t=w.dest}
   const kg=w.kg;if(!t&&kg&&kg.t==="gomma"&&kg.st==="seek"&&kg.time>25&&!w.room)t={x:kg.f.g.position.x,z:kg.f.g.position.z,e:kg.f.K.e};
+  if(kg&&!w.room){if(kg.t==="skatt"&&!(kg.wait>0)&&kg.time>45){const P=kg.pls[kg.i];t={x:P.x,z:P.z+(P.r||P.s||3),e:kg.items[kg.i]}}
+    if(kg.t==="samla"){if(kg.st==="find"&&kg.time>18){const c=kg.ch.filter(c=>!c.got).sort((a,b)=>Math.hypot(a.g.position.x-w.x,a.g.position.z-w.z)-Math.hypot(b.g.position.x-w.x,b.g.position.z-w.z))[0];if(c)t={x:c.g.position.x,z:c.g.position.z,e:"🐥"}}else if(kg.st==="back")t={x:kg.f.g.position.x,z:kg.f.g.position.z,e:kg.f.K.e}}}
   if(t){}
   else if(ev){if(ev.st==="trail"){const m=ev.marks[ev.idx];if(m)t={x:m.position.x,z:m.position.z,e:"🐾"}}else if(ev.st==="meet")t={x:ev.g.position.x,z:ev.g.position.z,e:"🐾"};else{const b=w.bunnies[0].g;t={x:b.position.x,z:b.position.z,e:"🐰"}}}
   else if(S.task&&!w.sleep){const k=S.task;
@@ -1610,12 +1617,19 @@ function kpAfter(f,line){
 }
 /* Kompisen föreslår en lek. Vill hon hellre något annat kan hon byta. */
 function kpPlayAsk(f){
-  const K=f.K,games=["kull","gomma","prom"],g=games[(f.gameN||0)%3];
+  const K=f.K,g=KG_GAMES[((f.gameN||0)+KOMPIS.indexOf(K)*2)%KG_GAMES.length];
   sheet(K.n,b=>{const p=document.createElement("div");p.className="qprompt pic";p.textContent=KP_ICO[g];b.append(p);shText(b,KP_ASK[g]);kTalk(f,KP_ASK[g]);
     shBtn(b,"✅","JA!",()=>kpStart(f,g),"gbtn");shBtn(b,"🔁","EN ANNAN LEK",()=>{f.gameN=(f.gameN||0)+1;kpPlayAsk(f)},"gbtn")});
 }
 function kpStart(f,g){
-  const w=W;sheetClose();f.gameN=(f.gameN||0)+1;if(w.kg)kpStop();kBub(f,KP_PLAY[g]);
+  const w=W;f.gameN=(f.gameN||0)+1;if(w.kg)kpStop();if(g==="kalas"){kpKalas(f);return}sheetClose();kBub(f,KP_PLAY[g]);
+  if(g==="gomma2"){const kg={t:"gomma2",f,st:"count",time:0,c:0,idle:-6};w.kg=kg;if(sayBusy)sayAfter=()=>kpCount(kg,1);else setTimeout(()=>kpCount(kg,1),600);return}
+  if(g==="skatt"){const pls=shuffle(KG_PL.map(id=>PLACES.find(p=>p.id===id))).sort((a,b)=>Math.hypot(a.x-w.x,a.z-w.z)-Math.hypot(b.x-w.x,b.z-w.z)).slice(0,5);
+    f.follow=true;w.follow.push({g:f.g});w.kg={t:"skatt",f,time:0,i:0,pls:shuffle(pls).slice(0,3),items:shuffle(KG_ITEMS).slice(0,3),wait:4.8};return}
+  if(g==="samla"){const n=3+Math.floor(Math.random()*3),ch=[];if(!w.chicks)w.chicks=[0,1,2,3,4].map(()=>{const c=new w.T.Group();w.sprite(emoTex("🐥"),1.4,1.4,0,.8,0,c);w.sc.add(c);return c});
+    for(let i=0;i<n;i++){let x=0,z=0;for(let k=0;k<40;k++){const an=Math.random()*Math.PI*2,dd=9+Math.random()*14;x=f.hx+Math.cos(an)*dd;z=f.hz+Math.sin(an)*dd;if(w.free(x,z,3)&&Math.hypot(x,z)<WORLD_R-6&&ch.every(o=>Math.hypot(o.g.position.x-x,o.g.position.z-z)>5))break}
+      const c=w.chicks[i];c.position.set(x,0,z);c.visible=true;ch.push({g:c,got:false})}
+    w.kg={t:"samla",f,time:0,ch,n,got:0,st:"find"};return}
   if(g==="prom"){f.follow=true;w.follow.push({g:f.g});w.kg={t:"prom",f,time:0};return}
   if(g==="kull"){w.kg={t:"kull",f,n:0,time:0,pause:2.5};return}
   /* Kurragömma: skärmen blir mörk och talen räknas upp till tio. Under tiden gömmer sig kompisen bakom ett träd. */
@@ -1626,16 +1640,45 @@ function kpStart(f,g){
 /* Räkningen i kurragömma: nästa tal kommer först när det förra är färdigsagt, så att alla tio hinner höras. */
 function kpCount(kg,c){
   if(!W||W.kg!==kg||kg.st!=="count")return;kg.c=c;kg.idle=0;
+  if(c>10&&kg.t==="gomma2"){const w=W,f=kg.f,near=tr=>Math.hypot(tr.position.x-w.x,tr.position.z-w.z);kg.st="seek";kg.time=0;kg.hid=w.trees.some(tr=>!tr.userData.sign&&near(tr)<3.6)&&Math.hypot(f.g.position.x-w.x,f.g.position.z-w.z)>7;
+    kg.path=shuffle(w.trees.filter(tr=>!tr.userData.sign&&near(tr)>9&&Math.hypot(tr.position.x-f.g.position.x,tr.position.z-f.g.position.z)<22)).slice(0,kg.hid?2:1).map(tr=>({x:tr.position.x,z:tr.position.z+1.6}));kg.pause=0;kBub(f,KG.h2Come);return}
   if(c>10){kg.st="seek";kg.time=0;$("wBlink").hidden=true;kBub(kg.f,KP.gommaGo);return}
-  $("wBlinkN").textContent=c;
+  if(kg.t==="gomma2"){const b=$("wBubble");b.textContent=kg.f.K.e+" "+c;b.hidden=false;clearTimeout(bubT);bubT=setTimeout(()=>{b.hidden=true},4000)}else $("wBlinkN").textContent=c;
   if(S.talk!==false&&canSay(String(c))){say(String(c),kg.f.K.rate);sayAfter=()=>kpCount(kg,c+1)}else setTimeout(()=>kpCount(kg,c+1),900);
 }
-function kpStop(){const w=W,kg=w.kg;if(!kg)return;const f=kg.f;w.kg=null;$("wBlink").hidden=true;if(f.follow){f.follow=false;w.follow=w.follow.filter(x=>x.g!==f.g)}kpHome(f)}
+function kpStop(){const w=W,kg=w.kg;if(!kg)return;const f=kg.f;w.kg=null;$("wBlink").hidden=true;if(w.kgItem)w.kgItem.visible=false;if(kg.ch){kg.ch.forEach(c=>{c.g.visible=false});w.follow=w.follow.filter(x=>!kg.ch.some(c=>c.g===x.g))}if(f.follow){f.follow=false;w.follow=w.follow.filter(x=>x.g!==f.g)}kpHome(f)}
 function kpGameTick(f,dt,busy){
   const w=W,kg=w.kg,g=f.g,dx=g.position.x-w.x,dz=g.position.z-w.z,d=Math.hypot(dx,dz)||1;
-  if(busy&&kg.t!=="gomma")return;
-  if(w.room&&kg.t!=="prom"){kpStop();return}
+  if(busy&&kg.t!=="gomma"&&kg.t!=="gomma2")return;
+  if(w.room&&kg.t!=="prom"&&kg.t!=="skatt"&&kg.t!=="samla"){kpStop();return}
   kg.time+=dt;
+  if(kg.t==="gomma2"){
+    /* Kompisen räknar med ryggen mot henne. Sedan letar den först på fel ställe och hittar henne till slut. */
+    if(kg.st==="count"){g.rotation.y=Math.atan2(dx,dz);g.position.y=0;kg.idle=(kg.idle||0)+dt;if(kg.idle>4)kpCount(kg,(kg.c||0)+1);return}
+    if(kg.pause>0){kg.pause-=dt;g.rotation.y+=dt*3;return}
+    const tg=kg.path.length?kg.path[0]:{x:w.x,z:w.z},ex=tg.x-g.position.x,ez=tg.z-g.position.z,e=Math.hypot(ex,ez)||1;
+    if(kg.path.length&&e<1.6){kg.path.shift();kg.pause=1.7;kBub(f,KG.h2No);return}
+    if(!kg.path.length&&e<2.8){const hid=kg.hid;kpStop();g.rotation.y=Math.atan2(-dx,-dz);kBub(f,hid?KG.h2Found:KG.h2Seen);kpWin(f);return}
+    const sp=kg.path.length?5.5:Math.min(7.5,4.5+kg.time*.1);g.position.x+=ex/e*sp*dt;g.position.z+=ez/e*sp*dt;f.ph+=dt*10;g.position.y=Math.abs(Math.sin(f.ph))*.35;g.rotation.y=Math.atan2(ex,ez);return}
+  if(kg.t==="skatt"){
+    /* Skattjakt: ledtråden är ett ord att läsa. Saken ligger vid den platsen. */
+    if(kg.wait>0){kg.wait-=dt;if(kg.wait<=0)kpClue(kg);return}
+    const P=kg.pls[kg.i],ix=P.x+(P.id==="damm"?-13:0),iz=P.z+(P.id==="damm"?0:(P.r||P.s||3)+2.6);
+    if(!w.kgItem)w.kgItem=w.sprite(emoTex("🎁"),2.4,2.4,0,2,0);
+    if(kg.shown!==kg.i){kg.shown=kg.i;w.kgItem.material.map=emoTex(kg.items[kg.i]);w.kgItem.position.set(ix,2,iz);w.kgItem.visible=true}
+    w.kgItem.position.y=2+Math.sin(w.last/250)*.25;const b=$("wBubble");if(b.hidden&&kg.time>6){b.textContent="📜 "+P.n;b.hidden=false;clearTimeout(bubT)}
+    if(Math.hypot(ix-w.x,iz-w.z)<3.6){w.kgItem.visible=false;sndPling();fx([kg.items[kg.i],"⭐"],6,2);kg.i++;kg.time=0;
+      if(kg.i>=3){kpStop();kBub(f,KG.skWin);kpWin(f)}else{kBub(f,KG.skFound);kg.wait=3.2}}
+    return}
+  if(kg.t==="samla"){
+    if(Math.hypot(w.x-f.hx,w.z-f.hz)>70){kpStop();return}
+    g.rotation.y=Math.atan2(-dx,-dz);f.ph+=dt*4;g.position.y=Math.abs(Math.sin(f.ph))*.2;
+    kg.ch.forEach(c=>{if(c.got)return;c.g.position.y=Math.abs(Math.sin(w.last/180+c.g.position.x))*.35;
+      if(Math.hypot(c.g.position.x-w.x,c.g.position.z-w.z)<2.4){c.got=true;kg.got++;kg.time=0;w.follow.push({g:c.g});sndPling();fx(["🐥"],3,1.5);
+        if(kg.got>=kg.n){kg.st="back";kBub(f,KG.smBack)}else{const b=$("wBubble");b.textContent="🐥 "+kg.got;b.hidden=false;clearTimeout(bubT);bubT=setTimeout(()=>{b.hidden=true},5000);if(S.talk!==false)say(String(kg.got))}}});
+    if(kg.st==="back"&&d<4.5){kg.st="count";const cnt=i=>{if(w.kg!==kg)return;if(i>kg.n){kpStop();kBub(f,KG.smWin);kpWin(f);return}const c=kg.ch[i-1];w.follow=w.follow.filter(x=>x.g!==c.g);c.g.position.set(g.position.x+(i-(kg.n+1)/2)*1.3,0,g.position.z+1.6);
+        const b=$("wBubble");b.textContent="🐥 "+i;b.hidden=false;clearTimeout(bubT);sndTap();if(S.talk!==false&&canSay(String(i))){say(String(i),f.K.rate);sayAfter=()=>cnt(i+1)}else setTimeout(()=>cnt(i+1),800)};cnt(1)}
+    return}
   if(kg.t==="prom"){if(kg.time>80){kpStop();kBub(f,KP.promEnd);kpWin(f,null)}return}
   if(kg.t==="kull"){
     if(d>40){kpStop();return}
@@ -1651,6 +1694,26 @@ function kpGameTick(f,dt,busy){
   if(kg.time>15&&!kg.hint){kg.hint=1;f.lab.visible=true;kBub(f,KP.gommaHint)}
   if(kg.hint){f.ph+=dt*6;g.position.y=Math.abs(Math.sin(f.ph))*.6}
   if(d<3.4){kpStop();g.rotation.y=Math.atan2(-dx,-dz);kBub(f,KP.gommaWin);kpWin(f)}
+}
+function kpClue(kg){
+  const f=kg.f,P=kg.pls[kg.i];if(!W||W.kg!==kg)return;
+  sheet("LEDTRÅD "+(kg.i+1),b=>{const p=document.createElement("div");p.className="qprompt pic";p.textContent="📜";b.append(p);shText(b,KG.skClue);const pr=document.createElement("div");pr.className="qprompt";pr.textContent=P.n;b.append(pr);kTalk(f,KG.skClue+(S.readAll?" "+P.n:""));
+    shBtn(b,"✅","KLAR",sheetClose,"gbtn")});
+}
+/* Kalas: först dukar hon en tallrik till varje gäst, sedan delar hon tårtan lika. */
+function kpKalas(f){
+  const K=f.K,n=3+Math.floor(Math.random()*3),guests=shuffle(["🐰","🐶","🐱","🦄","🐥","🦊","🐻","🐭"].filter(e=>e!==K.e)).slice(0,n-1).concat([K.e]);
+  const row=b=>{const d=document.createElement("div");d.className="feedBowl";d.style.justifyContent="center";d.style.fontSize="34px";d.textContent=guests.join(" ");b.append(d);return d};
+  const plates=()=>{let c=0;sheet(K.n,b=>{const hint=shText(b,KG.kaPlates);kTalk(f,KG.kaPlates);row(b);
+    const bowl=document.createElement("div");bowl.className="feedBowl";const num=document.createElement("b");num.textContent="0";const sp=document.createElement("span");bowl.style.background="#E8DDFF";bowl.append(num,sp);b.append(bowl);
+    const g=shGrid(b,4),bts=[];for(let i=0;i<8;i++){const bt=shBtn(g,"","🍽️",()=>{if(bt.style.visibility)return;bt.style.visibility="hidden";c++;num.textContent=c;sp.textContent+="🍽️";tone(500+c*40,0,.08,"sine",.1);kTalk(f,String(c))},"emo");bt.style.background="#C9B6FF";bts.push(bt)}
+    shBtn(b,"✅","KLAR",()=>{if(c===n){sndPling();cake();return}sndNo();c=0;num.textContent="0";sp.textContent="";bts.forEach(x=>x.style.visibility="");hint.textContent=KG.kaAgain;kTalk(f,KG.kaAgain)},"gbtn")})};
+  const cake=()=>{const per=n<=4?2:1,tot=n*per;let left=tot;const got=guests.map(()=>0);sheet(K.n,b=>{const hint=shText(b,KG.kaCake+" "+KG.kaTap);kTalk(f,hint.textContent);
+    const pool=document.createElement("div");pool.className="feedBowl";pool.style.justifyContent="center";b.append(pool);const g=shGrid(b,n<=4?n:3),bts=[];
+    const paint=()=>{pool.textContent="🍰".repeat(left)||"✨";bts.forEach((bt,i)=>{bt.lastChild.textContent="🍰".repeat(got[i])||"·"})};
+    guests.forEach((e,i)=>{const bt=shBtn(g,"",e,()=>{if(!left)return;left--;got[i]++;tone(600+got[i]*60,0,.08,"sine",.1);paint()},"emo");const sm=document.createElement("small");sm.style.cssText="display:block;font-size:16px;min-height:22px";bt.append(sm);bts.push(bt)});paint();
+    shBtn(b,"✅","KLAR",()=>{if(!left&&got.every(x=>x===per)){kpStop();kpWin(f);kpAfter(f,KG.kaWin);burst(["🎉","🎂","🎈"],16);return}sndNo();left=tot;got.fill(0);paint();hint.textContent=KG.kaUneven;kTalk(f,KG.kaUneven)},"gbtn")})};
+  plates();
 }
 /* En lek med en kompis ger stjärnor (några gånger per dag) och klarar ett kompisuppdrag. */
 function kpWin(f){
@@ -1839,7 +1902,8 @@ function speakPlay(first){
   if(first!==false)items.push({t:ins});if(ex&&ex!==ins)items.push({t:ex});if(!items.length)items.push({t:ins});readItems(items.concat(btnItems($("pOpts"))),1);
 }
 function speakWorld(){
-  const w=W,bub=$("wBubble"),t=S.task&&S.mode!=="fri"?taskText():!bub.hidden?bub.textContent:chatter();bub.textContent=t;bub.hidden=false;clearTimeout(bubT);bubT=setTimeout(()=>{bub.hidden=true},8000);
+  const w=W,bub=$("wBubble");if(w&&w.kg&&w.kg.t==="skatt"&&!(w.kg.wait>0)){readItems([{t:KG.skClue},{t:w.kg.pls[w.kg.i].n}],w.kg.f.K.rate);return}
+  const t=S.task&&S.mode!=="fri"?taskText():!bub.hidden?bub.textContent:chatter();bub.textContent=t;bub.hidden=false;clearTimeout(bubT);bubT=setTimeout(()=>{bub.hidden=true},8000);
   const items=[{t}];if(w&&w.near&&canSay(w.near.act))items.push({t:w.near.act,el:$("wAct")});readItems(items,1);
 }
 
