@@ -352,7 +352,7 @@ main.full{padding:0;max-width:none}
 <section class="screen" id="walk" hidden>
   <div id="wWrap">
     <canvas id="wCanvas" aria-label="Din enhörning i en 3D-värld"></canvas>
-    <div id="wHud"><span class="pill" id="wStars">⭐ 0</span><span class="pill" id="wLvl">NIVÅ 1</span><span class="pill" id="wHearts" aria-label="Hur mätt enhörningen är">💗 3</span><span class="sp"></span><button class="round" id="wMapBtn" aria-label="Kartan">🗺️</button></div>
+    <div id="wHud"><span class="pill" id="wStars">⭐ 0</span><span class="pill" id="wLvl">NIVÅ 1</span><span class="pill" id="wHearts" aria-label="Hur mätt enhörningen är">💗 3</span><span class="sp"></span><button class="round" id="wSpk" aria-label="Läs upp">🔊</button><button class="round" id="wMapBtn" aria-label="Kartan">🗺️</button></div>
     <button id="wBubble" hidden aria-label="Enhörningen säger"></button>
     <div id="wBlink" hidden><div id="wBlinkE">🙈</div><div id="wBlinkN">1</div></div>
     <div id="joy" hidden><i id="knob"></i></div>
@@ -360,7 +360,7 @@ main.full{padding:0;max-width:none}
     <button class="big" id="wAct" hidden></button>
     <button class="round" id="wJump" aria-label="Hoppa">⬆️</button>
     <div id="wFade"></div>
-    <div id="sheet" hidden><div class="shHead"><p class="title" id="shTitle"></p><button class="round" id="shClose" aria-label="Stäng">✖️</button></div><div id="shBody"></div></div>
+    <div id="sheet" hidden><div class="shHead"><p class="title" id="shTitle"></p><button class="round" id="shSpk" aria-label="Läs upp">🔊</button><button class="round" id="shClose" aria-label="Stäng">✖️</button></div><div id="shBody"></div></div>
     <div id="wLoad"><span id="wLoadTxt">LADDAR ...</span><button class="big" id="wLoadBtn" hidden><span class="ico">🏫</span>SKOLAN</button></div>
   </div>
 </section>
@@ -376,6 +376,7 @@ main.full{padding:0;max-width:none}
 .step{width:40px;height:40px;border-radius:12px;background:var(--sky);font-size:22px;font-weight:700}
 .plain{border-radius:12px;background:var(--sky);padding:10px 14px;font-weight:700;min-height:44px}
 select{font:inherit;padding:10px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--plum);width:100%;min-height:44px}
+.reading{outline:5px solid #FF6FAE;outline-offset:2px;transform:scale(1.03)}
 .feedBowl{min-height:66px;border:3px dashed var(--violet);border-radius:22px;background:var(--card);display:flex;align-items:center;gap:10px;padding:6px 14px;font-size:30px;line-height:1.1}
 .feedBowl b{font-family:var(--display);font-size:40px;min-width:1.2em;text-align:center;color:var(--violet)}
 .feedBowl span{flex:1;overflow-wrap:anywhere}
@@ -414,7 +415,7 @@ select{font:inherit;padding:10px;border-radius:12px;border:2px solid var(--line)
     <div class="box"><h2>Så berömmer spelet</h2><p style="margin:0">Spelet berömmer att hon försöker, inte hur många rätt hon får. Varje avklarad fråga ger en stjärna, fel svar kostar ingenting och efter två försök visar spelet rätt svar. Nivån sänks tyst om det blir för svårt. Sitt gärna med de första gångerna och säg vad du ser henne göra, till exempel att hon inte gav upp.</p></div>
     <div class="box"><h2>Nivåer</h2><p style="margin:0">Alla spel börjar på nivå 1. Nivån stiger av sig själv när en omgång går bra (minst 7 av 8 rätt på första försöket). Du kan också ställa in den här. Siffrorna visar rätt på första försöket av alla frågor.</p><div id="lvRows"></div></div>
     <div class="box"><h2>Röst</h2><div id="voiceBox"><label for="voice">Röst för uppläsning</label><select id="voice"></select></div><p id="voiceHint" style="margin:0"></p><button class="plain" id="voiceTest">Provlyssna</button></div>
-    <div class="box"><h2>Ljud</h2><button class="plain" id="soundBtn">Ljudeffekter: på</button><button class="plain" id="talkBtn">Enhörningen pratar: på</button></div>
+    <div class="box"><h2>Ljud</h2><button class="plain" id="soundBtn">Ljudeffekter: på</button><button class="plain" id="talkBtn">Enhörningen pratar: på</button><button class="plain" id="readBtn">Läs upp allt: av</button><p class="small" style="margin:0">Läs upp allt är för barn som inte läser än. Då läses knappar, ord och svar upp.</p></div>
     <div class="box"><h2>Sparat</h2><p id="saveHint" style="margin:0">Spelet sparas på den här telefonen.</p><button class="plain" id="giveBtn">Ge 10 stjärnor</button><button class="plain" id="resetBtn">Börja om från början</button></div>
   </div>
 </section>
@@ -569,7 +570,7 @@ const RESET_GEN=1;
 /* ---------- Sparat läge ---------- */
 const DEF=()=>({v:1,name:"",stars:0,total:0,xp:0,fed:3,fedAt:Date.now(),own:["rosa","ang"],on:[],mane:"rosa",bg:"ang",lv:{},st:{},sound:true,voice:"",upd:0,m:1,steps:0,day:null,lastSaga:"",wish:null,foxDay:"",foxN:0,friends:[],helpN:0,task:null,taskN:0,lastSub:"",mode:"",rg:RESET_GEN});
 let S=DEF(),cur="home",R=null;
-function fromSaved(j){if(!((j.rg||0)>=RESET_GEN)){const n=DEF();n.sound=j.sound!==false;if(j.talk===false)n.talk=false;n.voice=j.voice||"";n.upd=Date.now();return n}return tidy(Object.assign(DEF(),j))}
+function fromSaved(j){if(!((j.rg||0)>=RESET_GEN)){const n=DEF();n.sound=j.sound!==false;n.readAll=!!j.readAll;if(j.talk===false)n.talk=false;n.voice=j.voice||"";n.upd=Date.now();return n}return tidy(Object.assign(DEF(),j))}
 function tidy(x){if(!x.m){["block","rad","lyssna","storst","plus"].forEach(k=>{delete x.lv[k]});x.m=1}return x}
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||"null");if(j&&j.v===1)return fromSaved(j)}catch(e){}return null}
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -621,15 +622,17 @@ function fallbackSay(x,done){
   if(localTalk()){try{const u=new SpeechSynthesisUtterance(x),v=pickVoice();u.lang=v?v.lang:"sv-SE";if(v)u.voice=v;u.rate=.85;let f=false;const fin=()=>{if(!f){f=true;done()}};u.onend=fin;u.onerror=fin;lastU=u;speechSynthesis.speak(u)}catch(e){done()}return}
   done();
 }
+/* sayAfter körs när det som sägs är klart. Det används för att läsa upp knapparna en i taget. */
+let sayAfter=null,sayBusy=false,sayRate=1;
 function hush(){
-  talkTok++;
+  talkTok++;sayAfter=null;sayBusy=false;
   try{if(player){player.onended=null;player.onerror=null;if(!player.paused)player.pause()}}catch(e){}
   try{if(canSS&&(speechSynthesis.speaking||speechSynthesis.pending))speechSynthesis.cancel()}catch(e){}
 }
 function say(text,rate){
-  if(!text)return;hush();const tok=talkTok,list=segs(text);let i=0;rate=rate||1;
+  if(!text)return;hush();const tok=talkTok,list=segs(text);let i=0;rate=rate||1;sayRate=rate;sayBusy=true;
   const next=()=>{
-    if(tok!==talkTok||i>=list.length)return;const x=list[i++],id=speechId(x);
+    if(tok!==talkTok)return;if(i>=list.length){sayBusy=false;setTimeout(()=>{if(tok===talkTok&&sayAfter){const f=sayAfter;sayAfter=null;f()}},140);return}const x=list[i++],id=speechId(x);
     if(player&&CLIPS.has(id)){
       let moved=false;const fall=()=>{if(!moved&&tok===talkTok){moved=true;next()}};
       player.onended=()=>{if(!moved){moved=true;next()}};player.onerror=fall;
@@ -657,6 +660,8 @@ function loadClips(){
   }catch(e){}
 }
 /* Alla fasta texter som spelet kan läsa upp. Används när röstklippen skapas. */
+const LABELS=["JA","NEJ","JA!","TIO","ETT","ÅNGRA","KLAR","VIDARE","PROVA IGEN","LYSSNA","AMEN.","AMEN. GOD NATT.","BARA SOVA","BE EN BÖN","HÄMTA EN VUXEN","LEKA","PRATA","PRATA MER","MATA","HEJ DÅ","FRI VÄRLD","GÖRA UPPDRAG","ETT ANNAT UPPDRAG","EN ANNAN LEK","SKÄLL","FRÅGA VARFÖR","GÅ VIDARE",
+  "LÄSA I SKOLAN","RÄKNA I SKOLAN","TÄNKA I SKOLAN","HJÄLP EN VÄN","HITTA BUSFRÖET","BADA","BORSTA","GÅ UT","KLÄ","LEK MED BOLLEN","SITT PÅ TRONEN","SOVA","SPELA","TÄND ETT LJUS","ÖPPNA KISTAN","GÅ IN","HANDLA","HJÄLP TILL","HOPPA PÅ TALEN","HOPPA","LAGA BRON","MATA ANKORNA","VAKNA","VÄG","ÖPPNA PORTEN","ÖPPNA"];
 function allSpeech(){
   const out=new Set(),add=t=>segs(t).forEach(x=>out.add(x));
   Object.values(GAMES).forEach(g=>add(g.instr));add(INSTR_LOW);add(INSTR_MIN);
@@ -666,6 +671,8 @@ function allSpeech(){
   for(let l=2;l<=40;l++)add(grewLine(l));
   [MISSION,GIFT,TOMORROW,CARE_ASK,HOW_BRUSH,HOW_WASH,BRUSH_DONE,WASH_DONE,BALL_MORE,BALL_DONE,DRAGFOOD,TOO_MANY,TOO_FEW,TRY,RAMSA_START,NIGHT,MORNING,FETCH,"VAD SKÖNT!","PLASK!","FLER STJÄRNOR I MORGON.",WALK_HOW,WANT_GO,WANT_THANKS,EV.trail,EV.scared,EV.pray,EV.better,EV.owl,EV.owlSay,EV.ran,EV.again,EV.yes,EV.jesus,EV.back,EV.sorry,EV.forgive,EV.end,EV.end2,EV.adult,CHEST_EMPTY,CHEST_OK,GIFT_HINT,MAP_HOW,THRONE,CANDLE,TASK_GO,TASK_HOME,MODE_ASK,TASK_FREE,TASK_HELP,TASK_BUS].concat(TASK_PL.map(taskGoTo),Object.values(HOME_ASK),Object.keys(GAMES).map(wantGame),Object.values(WANT),Object.values(PL),Object.values(ROOM_HI),HELP.map(h=>h.t),HELP.flatMap(h=>h.c.map(c=>c[1])),VILLAINS.map(v=>EV.alarm(v)),VILLAINS.map(v=>EV.found(v)),VILLAINS.map(v=>v.why),WISE,TRYS,FAITH,PRAYERS.map(x=>x.s),PRAY_FOR.map(prayFor)).forEach(add);
   SAGOR.forEach(g=>g.s.forEach(sc=>{add(sc[1]);add(sc[2][2]);add(sc[3][2])}));
+  LABELS.forEach(add);PLACES.forEach(p=>{add(p.n);if(p.act)add(p.act);add("GÅ TILL "+p.n)});KOMPIS.forEach(K=>{add(K.n);add("LEKA MED "+K.n);add("MATA "+K.n)});Object.values(HOME_LBL).forEach(add);Object.values(KP_LBL).forEach(add);
+  KP_TALK.forEach(q=>(q.c||[]).forEach(c=>add(c[1])));VILLAINS.forEach(v=>v.kind.forEach(add));HELP.forEach(h=>h.c.forEach(c=>add(c[0])));PRAY_FOR.forEach(add);PRAYERS.forEach(p=>add(p.t));SAGOR.forEach(g=>g.s.forEach(sc=>{add(sc[2][0]);add(sc[3][0])}));
   Object.values(KF).forEach(add);MAT.forEach(m=>add(m[0]));KOMPIS.concat([DUCKF.K]).forEach(K=>{for(let n=2;n<=7;n++)add(kpWant(K,n));add(KF.again+" "+kpWant(K,2))});KOMPIS.forEach(K=>add(kpTaskF(K)));
   Object.values(KP).forEach(add);Object.values(KP_PLAY).forEach(add);Object.values(KP_ASK).forEach(add);KOMPIS.forEach(K=>{add(kpIntro(K));add(kpTask(K))});
   KP_TALK.forEach(q=>{if(q.t)add(q.t);(q.c||[]).forEach(c=>{if(c[2])add(c[2])})});
@@ -867,7 +874,7 @@ const GEN={
 };
 
 /* ---------- En omgång ---------- */
-function startRound(g){if(g==="saga")return sagaStart();if(g==="ramsa")return ramsaStart();R={game:g,i:0,res:[],stars:0,seen:new Set(),q:null,first:true,lock:false};go("play");ask();if(g!=="lyssna"&&g!=="tal")talk(R.q.instr||GAMES[g].instr)}
+function startRound(g){if(g==="saga")return sagaStart();if(g==="ramsa")return ramsaStart();R={game:g,i:0,res:[],stars:0,seen:new Set(),q:null,first:true,lock:false};go("play");ask();if(g!=="lyssna"&&g!=="tal"&&!S.readAll)talk(R.q.instr||GAMES[g].instr)}
 function paintDots(){const d=$("dots");d.textContent="";for(let i=0;i<(R.len||ROUND);i++){const e=document.createElement("i");e.className=i<R.res.length?(R.res[i]?"ok":"miss"):i===R.i?"now":"";d.append(e)}}
 function ask(){
   const g=R.game,lv=S.lv[g]||1,q=fresh(()=>GEN[g](lv));R.q=q;R.first=true;R.lock=false;R.pos=0;R.slips=0;R.miss=0;
@@ -888,7 +895,8 @@ function ask(){
     O.style.setProperty("--cols",q.cols||2);
     q.opts.forEach(o=>{const b=document.createElement("button");b.className="big "+o.cls;b.textContent=o.t;b.onclick=()=>tapOpt(b,o);O.append(b)});
   }
-  if(q.auto)setTimeout(()=>{if(R&&R.q===q)say(q.auto)},350);
+  if(q.auto&&!S.readAll)setTimeout(()=>{if(R&&R.q===q)say(q.auto)},350);
+  if(S.readAll&&S.talk!==false)setTimeout(()=>{if(R&&R.q===q)speakPlay(!R.i)},350);
 }
 function tapOpt(b,o){
   if(R.lock)return;
@@ -940,7 +948,7 @@ function endRound(){finishRound(R.game,R.fr||0,ROUND)}
 /* ---------- Sagan: läs och välj vad som händer ---------- */
 function sagaStart(){
   const pool=SAGOR.filter(x=>x.t!==S.lastSaga),st=pick(pool.length?pool:SAGOR);S.lastSaga=st.t;
-  R={game:"saga",i:0,len:st.s.length,res:[],stars:0,story:st,q:null,lock:false};go("play");sagaScene();talk(GAMES.saga.instr);
+  R={game:"saga",i:0,len:st.s.length,res:[],stars:0,story:st,q:null,lock:false};go("play");sagaScene();if(!S.readAll)talk(GAMES.saga.instr);
 }
 function sagaScene(){
   const sc=R.story.s[R.i],P=$("pPrompt"),St=$("pStage"),O=$("pOpts");
@@ -949,11 +957,12 @@ function sagaScene(){
   const pic=document.createElement("div");pic.className="pic";pic.textContent=sc[0];St.append(pic);
   O.textContent="";O.style.setProperty("--cols",1);
   [sc[2],sc[3]].forEach(c=>{const b=document.createElement("button");b.className="big choice";b.textContent=c[0];
-    b.onclick=()=>{sndOk();joy();R.q={speak:c[2]};P.textContent=c[2];pic.textContent=c[1];O.textContent="";
+    b.onclick=()=>{sndOk();joy();R.q={speak:c[2],instr:c[2]};if(S.readAll&&S.talk!==false)say(c[2]);P.textContent=c[2];pic.textContent=c[1];O.textContent="";
       const n=document.createElement("button");n.className="big choice go";n.textContent="VIDARE ➜";
       n.onclick=()=>{sndTap();R.stars++;S.stars++;S.total++;R.res.push(true);R.i++;save();if(R.i>=R.len)finishRound("saga",R.len,R.len,true);else sagaScene()};
       O.append(n)};
     O.append(b)});
+  if(S.readAll&&S.talk!==false)speakPlay(!R.i);
 }
 
 /* ---------- Trumman: trumma i takt och räkna ---------- */
@@ -1342,7 +1351,7 @@ function walkAct(force){
     if(w.padGame){n=null;w.pads.forEach(pd=>{if(!pd.done&&Math.hypot(pd.g.position.x-w.x,pd.g.position.z-w.z)<2.9)n={id:"pad",key:"pad"+pd.n,e:"⬆️",act:"HOPPA",fn:walkJump}})}
   }
   const key=n?(n.key||n.id):"";if(!force&&key===w.nearKey)return;
-  w.nearKey=key;w.near=n;const b=$("wAct");b.hidden=!n;if(n){b.textContent=n.e+" "+n.act;b.classList.toggle("long",n.act.length>9)}
+  w.nearKey=key;w.near=n;const b=$("wAct");b.hidden=!n;if(n){b.textContent=n.e+" "+n.act;b.classList.toggle("long",n.act.length>9);if(S.readAll&&S.talk!==false&&!sayBusy&&$("sheet").hidden&&canSay(n.act))say(n.act)}
 }
 function walkDo(){
   const w=W,n=w&&w.near;if(!n)return;sndTap();
@@ -1569,7 +1578,7 @@ function kpFeed(f){
 /* Läsa maten: ett ord och tre bilder. */
 function kpFeedRead(f){
   const K=f.K,w=pick(MAT),opts=shuffle([w].concat(shuffle(MAT.filter(x=>x!==w)).slice(0,2)));
-  sheet(K.n,b=>{const hint=shText(b,KF.read);kTalk(f,KF.read);const pr=document.createElement("div");pr.className="qprompt";pr.textContent=w[0];b.append(pr);
+  sheet(K.n,b=>{const hint=shText(b,KF.read);kTalk(f,KF.read+(S.readAll?" "+w[0]:""));const pr=document.createElement("div");pr.className="qprompt";pr.textContent=w[0];b.append(pr);
     const g=shGrid(b,3);opts.forEach(o=>{const bt=shBtn(g,"",o[1],()=>{if(o===w){kTalk(f,w[0]);setTimeout(()=>kpFed(f),800)}else{bt.classList.add("wrong");sndNo();hint.textContent=pick(TRYS);kTalk(f,hint.textContent)}},"emo")})});
 }
 function kpFed(f){
@@ -1589,7 +1598,7 @@ function kpTalk(f){
 /* Läsa åt kompisen: ett ord och tre bilder. */
 function kpRead(f){
   const K=f.K,w=pick(WORDS),opts=shuffle([w].concat(shuffle(WORDS.filter(x=>x!==w)).slice(0,2)));
-  sheet(K.n,b=>{const hint=shText(b,KP.readAsk);kTalk(f,KP.readAsk);const pr=document.createElement("div");pr.className="qprompt";pr.textContent=w[0];b.append(pr);
+  sheet(K.n,b=>{const hint=shText(b,KP.readAsk);kTalk(f,KP.readAsk+(S.readAll?" "+w[0]:""));const pr=document.createElement("div");pr.className="qprompt";pr.textContent=w[0];b.append(pr);
     const g=shGrid(b,3);opts.forEach(o=>{const bt=shBtn(g,"",o[1],()=>{if(o===w){sndPling();kTalk(f,w[0]);setTimeout(()=>kpAfter(f,KP.right),900)}else{bt.classList.add("wrong");sndNo();hint.textContent=pick(TRYS);kTalk(f,hint.textContent)}},"emo")})});
 }
 function kpAfter(f,line){
@@ -1800,9 +1809,31 @@ function walkChest(){
 }
 
 /* ---------- Rutan som öppnas när man går in någonstans ---------- */
-function sheet(title,build){$("shTitle").textContent=title;const b=$("shBody");b.textContent="";build(b);$("sheet").hidden=false;$("wBubble").hidden=true;if(W)W.jx=W.jy=0}
+function sheet(title,build){$("shTitle").textContent=title;const b=$("shBody"),tk=talkTok;b.textContent="";build(b);sheetRate=talkTok!==tk?sayRate:1;$("sheet").hidden=false;$("wBubble").hidden=true;if(W)W.jx=W.jy=0;readAll(b,talkTok!==tk?sayRate:1)}
 function sheetClose(){$("sheet").hidden=true}
 function talk(t){if(S.talk!==false)say(t)}
+/* Läs upp allt: för barn som inte läser än. Knapparnas text läses upp en i taget, och knappen som läses lyser. */
+function btnLabel(b){let t="";b.childNodes.forEach(n=>{if(n.nodeType===3)t+=n.textContent});return t.replace(/[➜↩️✅]/g,"").trim()}
+function readItems(items,rate,i){
+  document.querySelectorAll(".reading").forEach(x=>x.classList.remove("reading"));i=i||0;if(i>=items.length)return;const it=items[i],el=it.el;if(el&&(!el.isConnected||el.offsetParent===null))return;
+  if(el)el.classList.add("reading");say(it.t,rate);sayAfter=()=>readItems(items,rate,i+1);
+}
+function btnItems(root){return[...root.querySelectorAll("button")].map(b=>({t:btnLabel(b),el:b})).filter(x=>{const ok=x.t&&/[A-ZÅÄÖ0-9]/.test(x.t);if(ok&&!canSay(x.t)&&window.__miss)window.__miss.add(x.t);return ok&&canSay(x.t)})}
+function readAll(root,rate){
+  if(!S.readAll||S.talk===false)return;const items=btnItems(root);if(!items.length)return;const go=()=>readItems(items,rate||1);if(sayBusy)sayAfter=go;else go();
+}
+/* Högtalaren: läser upp det som står på skärmen just nu, först texten och sedan knapparna. */
+let sheetRate=1;
+function speakSheet(){const b=$("shBody"),items=[...b.querySelectorAll(".shp,.qprompt:not(.pic)")].map(x=>({t:x.textContent})).filter(x=>x.t&&canSay(x.t)).concat(btnItems(b));readItems(items,sheetRate)}
+function speakPlay(first){
+  if(!R||!R.q||cur!=="play")return;const q=R.q,ins=q.instr||GAMES[R.game].instr,P=$("pPrompt"),pt=P.hidden?"":P.textContent,ex=q.auto||q.speak||(pt&&/[A-ZÅÄÖ]{2}/.test(pt)&&canSay(pt)?pt:""),items=[];
+  if(first!==false)items.push({t:ins});if(ex&&ex!==ins)items.push({t:ex});if(!items.length)items.push({t:ins});readItems(items.concat(btnItems($("pOpts"))),1);
+}
+function speakWorld(){
+  const w=W,bub=$("wBubble"),t=S.task&&S.mode!=="fri"?taskText():!bub.hidden?bub.textContent:chatter();bub.textContent=t;bub.hidden=false;clearTimeout(bubT);bubT=setTimeout(()=>{bub.hidden=true},8000);
+  const items=[{t}];if(w&&w.near&&canSay(w.near.act))items.push({t:w.near.act,el:$("wAct")});readItems(items,1);
+}
+
 function shBtn(par,ico,text,fn,cls){const b=document.createElement("button");b.className="big "+(cls||"");if(ico){const i=document.createElement("span");i.className="ico";i.textContent=ico;b.append(i)}b.append(text);b.onclick=()=>{sndTap();fn()};par.append(b);return b}
 function shGrid(par,cols){const d=document.createElement("div");d.className="grid2";if(cols)d.style.gridTemplateColumns="repeat("+cols+",1fr)";par.append(d);return d}
 function shText(par,t,cls){const p=document.createElement("p");p.className="shp "+(cls||"");p.textContent=t;par.append(p);return p}
@@ -1823,7 +1854,7 @@ function sheetPrayFor(){
 function sheetMap(){
   sheet("KARTAN",b=>{shText(b,MAP_HOW);talk(MAP_HOW);const m=document.createElement("div");m.className="minimap";
     const put=(e,x,z,cls,txt,fn)=>{const d=document.createElement(fn?"button":"div");d.className="mm "+(cls||"");d.style.left=(50+x/WORLD_R*46)+"%";d.style.top=(50+z/WORLD_R*46)+"%";d.textContent=e;if(txt){const sm=document.createElement("small");sm.textContent=txt;d.append(sm)}if(fn)d.onclick=fn;m.append(d)};
-    PLACES.forEach(p=>put(p.e,p.x,p.z,"",p.n,()=>{sndTap();sheetClose();if(W.room)walkExitRoom();W.dest={x:p.x,z:p.z+(p.k||p.r),e:p.e};setBubble(TASK_GO)}));
+    PLACES.forEach(p=>put(p.e,p.x,p.z,"",p.n,()=>{sndTap();sheetClose();if(W.room)walkExitRoom();W.dest={x:p.x,z:p.z+(p.k||p.r),e:p.e};setBubble(S.readAll&&canSay(p.n)?p.n+". "+TASK_GO:TASK_GO)}));
     if(W){const q=W.room?W.out:W;put("🦄",q.x,q.z,"me")}b.append(m)});
 }
 
@@ -1904,7 +1935,7 @@ function paintGrown(){
     const mk=(t,d)=>{const b=document.createElement("button");b.className="step";b.textContent=t;b.setAttribute("aria-label",(d<0?"Sänk":"Höj")+" nivån för "+g.name);b.onclick=()=>{S.lv[k]=Math.max(1,Math.min(3,(S.lv[k]||1)+d));save();paintGrown()};return b};
     const v=document.createElement("b");v.textContent=S.lv[k]||1;v.style.cssText="min-width:1.2em;text-align:center";
     row.append(n,s,mk("−",-1),v,mk("+",1));box.append(row)});
-  $("soundBtn").textContent="Ljudeffekter: "+(S.sound?"på":"av");$("talkBtn").textContent="Enhörningen pratar: "+(S.talk!==false?"på":"av");$("resetBtn").textContent="Börja om från början";resetArmed=false;paintTalk();
+  $("soundBtn").textContent="Ljudeffekter: "+(S.sound?"på":"av");$("talkBtn").textContent="Enhörningen pratar: "+(S.talk!==false?"på":"av");$("readBtn").textContent="Läs upp allt: "+(S.readAll?"på":"av");$("resetBtn").textContent="Börja om från början";resetArmed=false;paintTalk();
 }
 let resetArmed=false,holdT=0;
 
@@ -1924,7 +1955,7 @@ $("mis").onclick=sheetTask;
 $("pet").onclick=()=>{joy();burst(["💗","💖","💜"],6);tone(700,0,.12,"sine",.12);tone(900,.1,.15,"sine",.12);setBubble(chatter())};
 $("bubble").onclick=()=>say($("bubble").textContent);
 $("pBack").onclick=()=>{sndTap();hush();const g=R&&GAMES[R.game];if(R&&R.timers)R.timers.forEach(clearTimeout);R=null;go("home")};
-$("pSpk").onclick=()=>{if(R&&R.q)say(R.q.speak||R.q.instr||GAMES[R.game].instr)};
+$("pSpk").onclick=()=>speakPlay();$("shSpk").onclick=speakSheet;$("wSpk").onclick=speakWorld;
 $("dAgain").onclick=()=>{sndTap();startRound(R.game)};
 $("dHome").onclick=()=>{sndTap();R=null;go("home")};
 const gb=$("grownBtn");
@@ -1937,8 +1968,9 @@ $("voice").onchange=()=>{S.voice=$("voice").value;save();say(TESTLINE)};
 $("voiceTest").onclick=()=>say(TESTLINE+" 42. ENHÖRNING.");
 $("soundBtn").onclick=()=>{S.sound=!S.sound;save();paintGrown();sndOk()};
 $("talkBtn").onclick=()=>{S.talk=S.talk===false;save();paintGrown()};
+$("readBtn").onclick=()=>{S.readAll=!S.readAll;if(S.readAll)S.talk=true;save();paintGrown()};
 $("giveBtn").onclick=()=>{S.stars+=10;save();paintStars();$("giveBtn").textContent="Ge 10 stjärnor (nu "+S.stars+")"};
-$("resetBtn").onclick=()=>{if(!resetArmed){resetArmed=true;$("resetBtn").textContent="Tryck igen för att radera allt";return}const v=S.voice,t=S.talk,so=S.sound;S=DEF();S.voice=v;S.talk=t;S.sound=so;S.upd=Date.now();saveLocal();cloudPush();setTimeout(()=>location.reload(),900)};
+$("resetBtn").onclick=()=>{if(!resetArmed){resetArmed=true;$("resetBtn").textContent="Tryck igen för att radera allt";return}const v=S.voice,t=S.talk,so=S.sound,ra=S.readAll;S=DEF();S.voice=v;S.talk=t;S.sound=so;S.readAll=ra;S.upd=Date.now();saveLocal();cloudPush();setTimeout(()=>location.reload(),900)};
 if(canSS){try{speechSynthesis.addEventListener("voiceschanged",paintTalk)}catch(e){}}
 setInterval(()=>{if(cur==="home")paintHome()},60000);
 /* Första trycket låser upp ljudet, så att rösten får spela även strax efter ett tryck. */
