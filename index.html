@@ -1618,7 +1618,14 @@ function kpStart(f,g){
   /* Kurragömma: skärmen blir mörk och talen räknas upp till tio. Under tiden gömmer sig kompisen bakom ett träd. */
   const kg={t:"gomma",f,st:"count",time:0,c:0};w.kg=kg;$("wBlinkN").textContent="";$("wBlink").hidden=false;
   const cand=w.trees.filter(tr=>!tr.userData.sign&&Math.hypot(tr.position.x-w.x,tr.position.z-w.z)>11&&Math.hypot(tr.position.x-w.x,tr.position.z-w.z)<26&&Math.hypot(tr.position.x,tr.position.z)<WORLD_R-6),tr=pick(cand.length?cand:w.trees.filter(x=>!x.userData.sign));
-  const dx=tr.position.x-w.x,dz=tr.position.z-w.z,d=Math.hypot(dx,dz)||1;f.g.position.set(tr.position.x+dx/d*1.7,0,tr.position.z+dz/d*1.7);f.g.rotation.y=Math.atan2(-dx,-dz);f.lab.visible=false;
+  const dx=tr.position.x-w.x,dz=tr.position.z-w.z,d=Math.hypot(dx,dz)||1;f.g.position.set(tr.position.x+dx/d*1.7,0,tr.position.z+dz/d*1.7);f.g.rotation.y=Math.atan2(-dx,-dz);f.lab.visible=false;kg.idle=-6;if(sayBusy)sayAfter=()=>kpCount(kg,1);else setTimeout(()=>kpCount(kg,1),600);
+}
+/* Räkningen i kurragömma: nästa tal kommer först när det förra är färdigsagt, så att alla tio hinner höras. */
+function kpCount(kg,c){
+  if(!W||W.kg!==kg||kg.st!=="count")return;kg.c=c;kg.idle=0;
+  if(c>10){kg.st="seek";kg.time=0;$("wBlink").hidden=true;kBub(kg.f,KP.gommaGo);return}
+  $("wBlinkN").textContent=c;
+  if(S.talk!==false&&canSay(String(c))){say(String(c),kg.f.K.rate);sayAfter=()=>kpCount(kg,c+1)}else setTimeout(()=>kpCount(kg,c+1),900);
 }
 function kpStop(){const w=W,kg=w.kg;if(!kg)return;const f=kg.f;w.kg=null;$("wBlink").hidden=true;if(f.follow){f.follow=false;w.follow=w.follow.filter(x=>x.g!==f.g)}kpHome(f)}
 function kpGameTick(f,dt,busy){
@@ -1637,8 +1644,7 @@ function kpGameTick(f,dt,busy){
     if(d<2){kg.n++;kg.time=0;kg.pause=2;sndPling();fx(["⭐","💨"],4,1.4);if(kg.n>=3){kpStop();kBub(f,KP.kullWin);kpWin(f)}else kBub(f,KP.kullGot)}
     return}
   /* kurragömma */
-  if(kg.st==="count"){const c=Math.min(10,Math.floor(kg.time/.9)+1);if(c!==kg.c){kg.c=c;$("wBlinkN").textContent=c;kTalk(f,String(c))}
-    if(kg.time>9.6){kg.st="seek";kg.time=0;$("wBlink").hidden=true;kBub(f,KP.gommaGo)}return}
+  if(kg.st==="count"){kg.idle=(kg.idle||0)+dt;if(kg.idle>4)kpCount(kg,(kg.c||0)+1);return}
   if(kg.time>15&&!kg.hint){kg.hint=1;f.lab.visible=true;kBub(f,KP.gommaHint)}
   if(kg.hint){f.ph+=dt*6;g.position.y=Math.abs(Math.sin(f.ph))*.6}
   if(d<3.4){kpStop();g.rotation.y=Math.atan2(-dx,-dz);kBub(f,KP.gommaWin);kpWin(f)}
